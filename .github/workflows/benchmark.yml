@@ -1,0 +1,79 @@
+name: Benchmark (open photos)
+
+# Manual only: costs Anthropic API credit (roughly US$0.04 per photo with the claude layer).
+# Needs the repository secret ANTHROPIC_API_KEY. Photos and raw results stay in artifacts, never in git.
+on:
+  workflow_dispatch:
+    inputs:
+      layers:
+        description: Backend layers (claude, or bioclip,claude)
+        default: claude
+      species:
+        description: Most-observed species to include
+        default: "20"
+      per_species:
+        description: Photos per species
+        default: "3"
+      label:
+        description: Name for this run, e.g. baseline or effort-high
+        default: baseline
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark
+  cancel-in-progress: false
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install backend
+        run: |
+          if [[ "${{ inputs.layers }}" == *bioclip* ]]; then pip install -r backend/requirements-ml.txt; else pip install -r backend/requirements.txt; fi
+      - name: Fetch open test set
+        run: python tools/fetch_open_testset.py --out testdata/open --species "${{ inputs.species }}" --per-species "${{ inputs.per_species }}"
+      - name: Start backend
+        working-directory: backend
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FISHID_LAYERS: ${{ inputs.layers }}
+          FISHID_SPECIES: ${{ github.workspace }}/testdata/open/species-north-tw.csv
+        run: |
+          nohup uvicorn fishid.app:app --port 8000 > ../backend.log 2>&1 &
+          for i in $(seq 1 120); do curl -sf localhost:8000/health && exit 0; sleep 2; done
+          cat ../backend.log; exit 1
+      - run: ./gradlew :bench:installDist --console=plain
+      - name: Run fishbench
+        run: |
+          mkdir -p results
+          bench/build/install/fishbench/bin/fishbench run --photos testdata/open/photos \
+            --backend http://localhost:8000 --species-list testdata/open/species-north-tw.txt \
+            --out "results/${{ inputs.label }}.jsonl"
+          bench/build/install/fishbench/bin/fishbench report --truth testdata/open/truth.csv \
+            --results "results/${{ inputs.label }}.jsonl" --out "results/${{ inputs.label }}.md"
+          cat "results/${{ inputs.label }}.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-${{ inputs.label }}
+          path: |
+            results
+            backend.log
+            testdata/open/ATTRIBUTION.csv
+            testdata/open/truth.csv
+            testdata/open/species-north-tw.csv
+          retention-days: 90

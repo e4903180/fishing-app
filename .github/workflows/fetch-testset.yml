@@ -1,0 +1,32 @@
+name: Fetch open test set
+
+# Manual only. Downloads CC0 / CC BY / CC BY-NC fish photos from northern Taiwan
+# (iNaturalist) and uploads them as an artifact. Photos never enter git.
+on:
+  workflow_dispatch:
+    inputs:
+      species:
+        description: Most-observed species to include
+        default: "40"
+      per_species:
+        description: Photos per species
+        default: "5"
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tools/fetch_open_testset.py --out testdata/open --species "${{ inputs.species }}" --per-species "${{ inputs.per_species }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: open-testset
+          path: testdata/open
+          retention-days: 30

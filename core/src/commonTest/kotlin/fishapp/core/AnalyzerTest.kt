@@ -35,4 +35,19 @@ class AnalyzerTest {
     }
 
     @Test fun noFish() = assertEquals(LengthResult.FishNotFound, analyzer.analyze(AnalyzeResponse(rankings = rankings)).length)
+
+    @Test fun choosingASpeciesRecomputesWeight() {
+        val r = analyzer.analyze(
+            AnalyzeResponse(
+                rankings = mapOf("x" to listOf(Candidate("B b", 1.0), Candidate("A a", 0.9)), "y" to listOf(Candidate("A a", 1.0), Candidate("B b", 0.9))),
+                fishEndpoints = Endpoints(0.0, 0.0, 1200.0, 0.0),
+                reference = DetectedReference("aruco", listOf(100.0, 100.0, 300.0, 100.0, 300.0, 300.0, 100.0, 300.0), 50.0),
+            ),
+        )
+        assertIs<fishapp.core.species.SpeciesDecision.Ambiguous>(r.species)
+        assertNull(r.weightGrams)
+        val chosen = analyzer.choose(r, "A a")
+        assertEquals(fishapp.core.species.SpeciesDecision.Confident("A a"), chosen.species)
+        assertEquals(270.0, chosen.weightGrams!!, 1e-9)
+    }
 }

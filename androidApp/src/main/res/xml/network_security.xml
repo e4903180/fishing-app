@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The first backend runs on tony's own computer on the home network over plain HTTP (ADR-007).
+     Cleartext is allowed only for that phase; switch to HTTPS before any public release. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

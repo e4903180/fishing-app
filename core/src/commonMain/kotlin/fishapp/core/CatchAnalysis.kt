@@ -34,7 +34,7 @@ data class AnalysisConfig(
     val maxOptions: Int = 3,
 ) {
     fun describe(): String =
-        "weights=${sourceWeights.toSortedMap()} minLeadRatio=$minLeadRatio maxOptions=$maxOptions " +
+        "weights={${sourceWeights.entries.sortedBy { it.key }.joinToString { "${it.key}=${it.value}" }}} minLeadRatio=$minLeadRatio maxOptions=$maxOptions " +
             "markerMinSidePx=${ReferenceScale.MIN_MARKER_SIDE_PX} markerMaxSideRatio=${ReferenceScale.MAX_SIDE_RATIO}"
 }
 

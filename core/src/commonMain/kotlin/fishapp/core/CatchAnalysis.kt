@@ -55,6 +55,15 @@ class CatchAnalyzer(
         return CatchResult(fused, decision, length, weight)
     }
 
+    /**
+     * The user picked [species] (from an Ambiguous decision, or to correct a wrong one).
+     * Their choice becomes Confident and the weight is recomputed for it.
+     */
+    fun choose(result: CatchResult, species: String): CatchResult {
+        val weight = (result.length as? LengthResult.Measured)?.let { lengthWeight[species]?.weightGrams(it.mm / 10.0) }
+        return result.copy(species = SpeciesDecision.Confident(species), weightGrams = weight)
+    }
+
     private fun lengthOf(r: AnalyzeResponse): LengthResult {
         val ends = r.fishEndpoints ?: return LengthResult.FishNotFound
         val ref = r.reference ?: return LengthResult.NeedsReference(null)

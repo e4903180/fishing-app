@@ -2,6 +2,8 @@
 
 ## 2026-12-02
 
+- 後端 `backend/`（FastAPI）：ArUco 參考卡偵測、可列印的參考卡、Claude 層（魚種排序、端點、量魚尺讀數）、BioCLIP 2 層。共 12 個測試；Claude 和 BioCLIP 的實際呼叫還沒有用真的金鑰和權重跑過。
+- 共用格式 `contract/analyze-response.sample.json`，Python 和 Kotlin 都有測試去讀它。
 - 建立 repo（公開）。建好 `core/`（KMP，jvm + iOS 目標）和 `bench/`（fishbench）。
 - core 有 18 個測試，bench 有 4 個測試，都通過。
 - 雲端開發環境連不到 Google Maven 和 Android SDK，所以 Android App 改在 GitHub Actions 上編譯（ADR-004）。

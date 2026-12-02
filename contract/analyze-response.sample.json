@@ -1,0 +1,50 @@
+{
+  "rankings": {
+    "bioclip": [
+      {
+        "scientificName": "Oplegnathus fasciatus",
+        "score": 0.61
+      },
+      {
+        "scientificName": "Oplegnathus punctatus",
+        "score": 0.22
+      }
+    ],
+    "claude": [
+      {
+        "scientificName": "Oplegnathus fasciatus",
+        "score": 0.9
+      }
+    ]
+  },
+  "fishEndpoints": {
+    "snoutX": 412.0,
+    "snoutY": 930.5,
+    "tailX": 2310.0,
+    "tailY": 880.0
+  },
+  "reference": {
+    "kind": "aruco",
+    "points": [
+      100.0,
+      100.0,
+      400.0,
+      100.0,
+      400.0,
+      400.0,
+      100.0,
+      400.0
+    ],
+    "mm": 60.0
+  },
+  "explanation": "Seven dark vertical bands and a beak-like mouth.",
+  "commonNames": {
+    "Oplegnathus fasciatus": "條石鯛",
+    "Oplegnathus punctatus": "斑石鯛"
+  },
+  "versions": {
+    "backend": "0.1.0",
+    "claude": "claude-opus-5-5",
+    "bioclip": "imageomics/bioclip-2"
+  }
+}

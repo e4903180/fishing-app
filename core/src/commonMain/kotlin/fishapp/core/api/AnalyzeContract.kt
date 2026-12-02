@@ -18,6 +18,8 @@ data class AnalyzeResponse(
     val reference: DetectedReference? = null,
     /** Free text from Claude explaining the decision. Stored, never parsed. */
     val explanation: String? = null,
+    /** Traditional Chinese (Taiwan) names for the scientific names above, where known. */
+    val commonNames: Map<String, String> = emptyMap(),
     /** Backend version and model versions, copied into every bench result line. */
     val versions: Map<String, String> = emptyMap(),
 )

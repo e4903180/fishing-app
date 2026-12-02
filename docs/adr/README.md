@@ -7,3 +7,5 @@
 | [003](0003-length-by-reference-object.md) | 體長用照片中的參考物換算 | 採用 |
 | [004](0004-repo-structure.md) | repo 結構，Android 模組依 SDK 自動加入 | 採用 |
 | [005](0005-metrics-and-adoption-rule.md) | 量測指標與「變差就不採用」 | 採用 |
+| [006](0006-backend-layers.md) | 後端分層、參考卡規格、Claude 設定 | 採用 |
+| [007](0007-app-talks-to-home-backend.md) | App 連到家裡電腦上的後端 | 採用 |

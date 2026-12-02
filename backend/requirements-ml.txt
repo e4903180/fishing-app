@@ -1,0 +1,5 @@
+# Optional: BioCLIP 2 zero-shot layer (ADR-002). Large download (~1.7 GB weights).
+-r requirements.txt
+torch>=2.4
+open_clip_torch>=2.29   # MIT
+pillow>=10

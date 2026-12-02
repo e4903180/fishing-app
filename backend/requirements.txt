@@ -1,0 +1,6 @@
+# Core backend (MIT/BSD/Apache-2.0 licensed)
+fastapi>=0.115
+uvicorn>=0.32
+numpy>=1.26
+opencv-python-headless>=4.10   # Apache-2.0; includes cv2.aruco
+anthropic>=2.16

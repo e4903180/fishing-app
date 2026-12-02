@@ -1,0 +1,22 @@
+# Build
+.gradle/
+build/
+.kotlin/
+local.properties
+*.iml
+.idea/
+.DS_Store
+
+# Test data: real photos and their labels never go to GitHub (lessons §2)
+testdata/*
+!testdata/README.md
+results/
+
+# Secrets: signing keys, API keys
+keystore/
+*.jks
+*.keystore
+*.p12
+.env
+*.env
+secrets/

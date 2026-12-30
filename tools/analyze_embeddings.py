@@ -59,37 +59,43 @@ class Study:
 
     def _load_reference(self, ref):
         """Mean image embedding per species (views averaged), centred so 0 means "looks average"."""
-        species = {r["photo"]: r["species"] for r in read_csv(os.path.join(ref, "reference.csv"))}
+        meta = {r["photo"]: r for r in read_csv(os.path.join(ref, "reference.csv"))}
         scored = {r["photo"] for r in self.rows}
         by = defaultdict(list)
         for path in sorted(glob.glob(os.path.join(ref, "ref-*.npz"))):
             part = np.load(path)
             for p, f in zip(part["photos"], part["feats"].astype(np.float32)):
                 assert p not in scored, "a scored photo is also a reference photo"
-                if p in species:
-                    by[species[p]].append(unit(f.mean(0)))
-        self.ref_photos = {self.pos[k]: np.stack(v) for k, v in by.items()}
+                if p in meta:
+                    by[meta[p]["species"]].append((unit(f.mean(0)), meta[p].get("license") != "cc-by-nc"))
+        self.ref_photos = {self.pos[k]: np.stack([f for f, _ in v]) for k, v in by.items()}
+        self.ref_open = {self.pos[k]: np.stack([f for f, ok in v if ok]) for k, v in by.items() if any(ok for _, ok in v)}
         self.has_ref = np.zeros(len(self.name), bool)
         self.has_ref[list(self.ref_photos)] = True
         self._proto = {}
 
-    def prototypes(self, shots):
-        if shots not in self._proto:
+    def prototypes(self, shots, open_only=False):
+        key = (shots, open_only)
+        if key not in self._proto:
             m = np.zeros((len(self.name), self.img.shape[-1]), np.float32)
-            for i, v in self.ref_photos.items():
+            photos = self.ref_open if open_only else self.ref_photos
+            for i, v in photos.items():
                 m[i] = unit(v[:shots].mean(0))
-            m[self.has_ref] -= m[self.has_ref].mean(0)
-            self._proto[shots] = m
-        return self._proto[shots]
+            m[list(photos)] -= m[list(photos)].mean(0)
+            self._proto[key] = m
+        return self._proto[key]
+
+    def classifier(self, cfg):
+        """weights, bias, scale: scores = scale * image @ weights.T + bias. The backend uses the same form."""
+        w = unit(np.mean([self.text[p] for p in cfg["prompts"]], axis=0))
+        if cfg.get("ref"):  # species without reference photos get 0 = no evidence either way
+            w = w + cfg["ref"] * self.prototypes(cfg.get("shots", 99), cfg.get("open_only", False))
+        return w, cfg["prior"] * np.log(self.obs + 1.0), cfg.get("temp", 1.0) * self.scale
 
     def logits(self, cfg):
-        t = unit(np.mean([self.text[p] for p in cfg["prompts"]], axis=0))
+        w, bias, scale = self.classifier(cfg)
         v = unit(np.mean([self.img[:, self.views.index(v)] for v in cfg["views"]], axis=0))
-        if cfg.get("ref"):  # species without reference photos get 0 = no evidence either way
-            s0 = self.scale * (v @ t.T + cfg["ref"] * v @ self.prototypes(cfg.get("shots", 99)).T)
-        else:
-            s0 = self.scale * v @ t.T
-        s = cfg.get("temp", 1.0) * s0 + cfg["prior"] * np.log(self.obs + 1.0)
+        s = scale * v @ w.T + bias
         s[:, ~self.lists[cfg["list"]]] = -np.inf
         return s
 
@@ -185,6 +191,7 @@ def explore_reference(st):
     print("\n== photos per species, best config")
     for n in (1, 2, 3, 5, 8, 99):
         show(f"shots={n}", st.ranks({**best, "shots": n}), ref)
+    show(f"without CC BY-NC photos ({sum(map(len, st.ref_open.values()))} photos, {len(st.ref_open)} species)", st.ranks({**best, "open_only": True}), ref)
     print("\n== temperature (probabilities only; ranking changes only through the prior)")
     for t in (.25, .5, .75, 1, 1.25, 1.5, 2):
         c = {**best, "temp": t, "prior": best["prior"] * t}

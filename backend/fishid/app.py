@@ -3,7 +3,8 @@
 
 Run:  FISHID_SPECIES=../testdata/open/species-north-tw.csv uvicorn fishid.app:app --host 0.0.0.0 --port 8000
 Env:  FISHID_LAYERS   comma list of bioclip,claude (default: claude)
-      FISHID_SPECIES  regional species CSV (scientific_name,zh_tw_name,observations)
+      FISHID_SPECIES  regional species CSV (scientific_name,zh_tw_name,observations);
+                      with the bioclip layer the packaged northern Taiwan list is the default
       ANTHROPIC_API_KEY for the claude layer
 
 Failures come back as {"detail": "<message for the user>"} with a 4xx/5xx status.
@@ -27,6 +28,8 @@ CLAUDE_CANDIDATES = 15     # candidates passed to Claude when BioCLIP has ranked
 FALLBACK_CANDIDATES = 150  # most-observed regional species when there is no BioCLIP ranking
 MAX_BODY_BYTES = 64 * 1024 * 1024
 
+DEFAULT_SPECIES = os.path.join(os.path.dirname(__file__), "data", "species-north-tw.csv")
+
 log = logging.getLogger("uvicorn.error")
 
 
@@ -44,7 +47,7 @@ class Pipeline:
 
         if self.bioclip is not None:
             rankings["bioclip"] = self.bioclip.rank(image_bgr)
-            versions["bioclip"] = "imageomics/bioclip-2"
+            versions["bioclip"] = getattr(self.bioclip, "version", "unknown")
 
         if self.claude is not None:
             if "bioclip" in rankings:
@@ -79,8 +82,7 @@ def build_pipeline_from_env() -> Pipeline:
     bioclip = claude = None
     if "bioclip" in layers:
         from .bioclip_layer import BioclipLayer
-        if not species:
-            raise RuntimeError("the bioclip layer needs FISHID_SPECIES")
+        species = species or load(DEFAULT_SPECIES)
         bioclip = BioclipLayer(species)
     if "claude" in layers:
         from .claude_layer import ClaudeLayer

@@ -23,6 +23,11 @@ on:
         type: boolean
         default: false
 
+      build:
+        description: Build the backend's classifier from the chosen settings and commit it to this branch (not main)
+        type: boolean
+        default: false
+
 permissions:
   contents: read
   actions: read
@@ -185,3 +190,44 @@ jobs:
           REF: ${{ inputs.reference_run != '' && '--ref ref' || '' }}
           FINAL: ${{ inputs.final && '--final' || '' }}
         run: python3 -u tools/analyze_embeddings.py --data testdata/study --emb emb $REF $FINAL
+
+  build:
+    if: ${{ !failure() && !cancelled() && inputs.build && github.ref_name != 'main' }}
+    needs: analyze
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: species-study
+          path: testdata/study
+          run-id: ${{ inputs.photos_run }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: embeddings-*
+          merge-multiple: true
+          path: testdata/emb
+          run-id: ${{ inputs.embeddings_run }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "*reference*"
+          merge-multiple: true
+          path: testdata/ref
+          run-id: ${{ inputs.reference_run }}
+          github-token: ${{ github.token }}
+      - run: python3 -m pip install --user --break-system-packages numpy
+      - run: |
+          python3 tools/build_classifier.py --data testdata/study --emb testdata/emb --ref testdata/ref \
+            --version "north-tw-${GITHUB_RUN_ID}" --out backend/fishid/data
+          ls -la backend/fishid/data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/fishid/data
+          git commit -m "Build northern Taiwan classifier (run $GITHUB_RUN_ID)"
+          git push origin "HEAD:$GITHUB_REF_NAME"

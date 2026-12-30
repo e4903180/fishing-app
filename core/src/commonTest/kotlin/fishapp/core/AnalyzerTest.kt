@@ -50,4 +50,19 @@ class AnalyzerTest {
         assertEquals(fishapp.core.species.SpeciesDecision.Confident("A a"), chosen.species)
         assertEquals(270.0, chosen.weightGrams!!, 1e-9)
     }
+
+    private val marker = DetectedReference("aruco", listOf(100.0, 100.0, 300.0, 100.0, 300.0, 300.0, 100.0, 300.0), 50.0)
+
+    @Test fun sameSnoutAndTailIsNoFishAndNeverCrashes() {
+        val r = analyzer.analyze(AnalyzeResponse(rankings = rankings, fishEndpoints = Endpoints(5.0, 5.0, 5.0, 5.0), reference = marker))
+        assertEquals(LengthResult.FishNotFound, r.length)
+        assertNull(analyzer.choose(r, "A a").weightGrams)
+    }
+
+    @Test fun referenceWithoutASizeAsksUser() {
+        val r = analyzer.analyze(
+            AnalyzeResponse(rankings = rankings, fishEndpoints = Endpoints(0.0, 0.0, 1200.0, 0.0), reference = marker.copy(mm = 0.0)),
+        )
+        assertEquals(LengthResult.NeedsReference(null), r.length)
+    }
 }

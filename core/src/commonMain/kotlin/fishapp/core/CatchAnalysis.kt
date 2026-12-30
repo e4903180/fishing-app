@@ -23,7 +23,7 @@ data class CatchResult(
     val candidates: List<FusedCandidate>,
     val species: SpeciesDecision,
     val length: LengthResult,
-    /** Null when there is no length or no coefficients for the top species. */
+    /** Null when there is no length or no total-length coefficients for the top species. */
     val weightGrams: Double?,
 )
 
@@ -35,7 +35,7 @@ data class AnalysisConfig(
 ) {
     fun describe(): String =
         "weights={${sourceWeights.entries.sortedBy { it.key }.joinToString { "${it.key}=${it.value}" }}} minConfidence=$minConfidence maxOptions=$maxOptions " +
-            "markerMinSidePx=${ReferenceScale.MIN_MARKER_SIDE_PX} markerMaxSideRatio=${ReferenceScale.MAX_SIDE_RATIO}"
+            "markerMinSidePx=${ReferenceScale.MIN_MARKER_SIDE_PX} markerMaxSideRatio=${ReferenceScale.MAX_SIDE_RATIO} markerSkew=sides+diagonals"
 }
 
 /** The one entry point the app and the bench both call, so they cannot diverge. */
@@ -50,7 +50,7 @@ class CatchAnalyzer(
         val length = lengthOf(response)
         val top = (decision as? SpeciesDecision.Confident)?.species
         val weight = if (length is LengthResult.Measured && top != null) {
-            lengthWeight[top]?.weightGrams(length.mm / 10.0)
+            lengthWeight[top]?.weightGramsFromTotalLength(length.mm)
         } else null
         return CatchResult(fused, decision, length, weight)
     }
@@ -60,13 +60,17 @@ class CatchAnalyzer(
      * Their choice becomes Confident and the weight is recomputed for it.
      */
     fun choose(result: CatchResult, species: String): CatchResult {
-        val weight = (result.length as? LengthResult.Measured)?.let { lengthWeight[species]?.weightGrams(it.mm / 10.0) }
+        val weight = (result.length as? LengthResult.Measured)?.let { lengthWeight[species]?.weightGramsFromTotalLength(it.mm) }
         return result.copy(species = SpeciesDecision.Confident(species), weightGrams = weight)
     }
 
     private fun lengthOf(r: AnalyzeResponse): LengthResult {
         val ends = r.fishEndpoints ?: return LengthResult.FishNotFound
+        val snout = Px(ends.snoutX, ends.snoutY)
+        val tail = Px(ends.tailX, ends.tailY)
+        if (snout.distanceTo(tail) < FishLength.MIN_FISH_PX) return LengthResult.FishNotFound
         val ref = r.reference ?: return LengthResult.NeedsReference(null)
+        if (ref.mm <= 0.0) return LengthResult.NeedsReference(null)
         val p = ref.points
         val scale = when (ref.kind) {
             "aruco" -> {
@@ -82,7 +86,7 @@ class CatchAnalyzer(
         return when (scale) {
             is ScaleResult.Rejected -> LengthResult.NeedsReference(scale.problem)
             is ScaleResult.Ok -> LengthResult.Measured(
-                FishLength.mm(Px(ends.snoutX, ends.snoutY), Px(ends.tailX, ends.tailY), scale.scale),
+                FishLength.mm(snout, tail, scale.scale),
                 scale.scale,
             )
         }

@@ -1,23 +1,33 @@
 """HTTP API (ADR-001): POST /analyze with the raw image as the body, returns AnalyzeResponse JSON
 (see contract/analyze-response.sample.json and core/api/AnalyzeContract.kt).
 
-Run:  FISHID_SPECIES=../testdata/species-north-tw.csv uvicorn fishid.app:app --host 0.0.0.0 --port 8000
+Run:  FISHID_SPECIES=../testdata/open/species-north-tw.csv uvicorn fishid.app:app --host 0.0.0.0 --port 8000
 Env:  FISHID_LAYERS   comma list of bioclip,claude (default: claude)
       FISHID_SPECIES  regional species CSV (scientific_name,zh_tw_name,observations)
       ANTHROPIC_API_KEY for the claude layer
+
+Failures come back as {"detail": "<message for the user>"} with a 4xx/5xx status.
 """
+import logging
 import os
+import threading
 
 import cv2
 import numpy as np
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse
 
 from . import __version__
 from .aruco import find_card
+from .errors import AnalyzeError
 from .species_list import Species, load
 
 CLAUDE_CANDIDATES = 15     # candidates passed to Claude when BioCLIP has ranked them
 FALLBACK_CANDIDATES = 150  # most-observed regional species when there is no BioCLIP ranking
+MAX_BODY_BYTES = 64 * 1024 * 1024
+
+log = logging.getLogger("uvicorn.error")
 
 
 class Pipeline:
@@ -78,14 +88,49 @@ def build_pipeline_from_env() -> Pipeline:
     return Pipeline(species, bioclip, claude)
 
 
+async def read_body(request: Request) -> bytes:
+    """The request body, refusing to buffer more than MAX_BODY_BYTES."""
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > MAX_BODY_BYTES:
+            raise AnalyzeError(413, "照片檔案太大")
+    return bytes(body)
+
+
+def decode(body: bytes) -> np.ndarray:
+    try:
+        img = cv2.imdecode(np.frombuffer(body, np.uint8), cv2.IMREAD_COLOR)  # applies EXIF rotation
+    except cv2.error:  # e.g. more pixels than OPENCV_IO_MAX_IMAGE_PIXELS
+        img = None
+    if img is None:
+        raise AnalyzeError(415, "無法讀取這張照片，請改用 JPEG 或 PNG")
+    return img
+
+
 def create_app(pipeline: Pipeline | None = None) -> FastAPI:
     api = FastAPI(title="fishid", version=__version__)
     state = {"pipeline": pipeline}
+    build_lock = threading.Lock()
 
     def get_pipeline() -> Pipeline:
-        if state["pipeline"] is None:
-            state["pipeline"] = build_pipeline_from_env()
-        return state["pipeline"]
+        with build_lock:
+            if state["pipeline"] is None:
+                try:
+                    state["pipeline"] = build_pipeline_from_env()
+                except Exception as e:
+                    log.exception("could not build the pipeline")
+                    raise AnalyzeError(503, "後端設定有問題，請看後端的紀錄") from e
+            return state["pipeline"]
+
+    @api.exception_handler(AnalyzeError)
+    async def analyze_error(_: Request, e: AnalyzeError):
+        log.warning("analyze failed: %d %s (cause: %s)", e.status, e.detail, type(e.__cause__).__name__)
+        return JSONResponse({"detail": e.detail}, status_code=e.status)
+
+    @api.exception_handler(Exception)
+    async def unexpected_error(_: Request, e: Exception):  # uvicorn still logs the traceback
+        return JSONResponse({"detail": "後端發生錯誤，請看後端的紀錄"}, status_code=500)
 
     @api.get("/health")
     def health():
@@ -93,13 +138,11 @@ def create_app(pipeline: Pipeline | None = None) -> FastAPI:
 
     @api.post("/analyze")
     async def analyze(request: Request):
-        body = await request.body()
+        body = await read_body(request)
         if not body:
             raise HTTPException(400, "empty body: send the image bytes")
-        img = cv2.imdecode(np.frombuffer(body, np.uint8), cv2.IMREAD_COLOR)
-        if img is None:
-            raise HTTPException(415, "could not decode image")
-        return get_pipeline().analyze(img)
+        # Recognition takes seconds: keep it off the event loop so other requests still get answers.
+        return await run_in_threadpool(lambda: get_pipeline().analyze(decode(body)))
 
     return api
 

@@ -8,7 +8,7 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        if (hasAndroidSdk) classpath("com.android.tools.build:gradle:8.7.3")
+        if (hasAndroidSdk) classpath("com.android.tools.build:gradle:8.13.0")
     }
 }
 
@@ -18,4 +18,5 @@ plugins {
     kotlin("android") version "2.0.21" apply false
     kotlin("plugin.serialization") version "2.0.21" apply false
     kotlin("plugin.compose") version "2.0.21" apply false
+    id("app.cash.licensee") version "1.14.1" apply false
 }

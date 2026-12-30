@@ -1,8 +1,7 @@
 package fishapp.android
 
-import android.content.Context
+import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -10,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,65 +34,42 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
-import fishapp.core.CatchAnalyzer
-import fishapp.core.CatchResult
 import fishapp.core.LengthResult
 import fishapp.core.measure.ScaleProblem
 import fishapp.core.measure.ScaleSource
 import fishapp.core.species.SpeciesDecision
-import fishapp.core.weight.LengthWeightTable
-import kotlinx.coroutines.launch
 import java.io.File
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+    private val viewModel: CatchViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         useLightSystemBars()
-        val analyzer = CatchAnalyzer(regionalSpecies = null, lengthWeight = loadLengthWeight(this))
         setContent {
             MaterialTheme {
-                Surface(Modifier.fillMaxSize()) { CatchScreen(analyzer) }
+                Surface(Modifier.fillMaxSize()) { CatchScreen(viewModel) }
             }
         }
     }
 }
 
-/** FishBase coefficients ship as an optional asset (non-commercial licence); missing = no weight. */
-private fun loadLengthWeight(context: Context): LengthWeightTable = try {
-    LengthWeightTable.parseCsv(context.assets.open("length-weight.csv").bufferedReader().readText())
-} catch (e: Exception) {
-    LengthWeightTable(emptyMap())
-}
-
-private sealed interface UiState {
-    data object Idle : UiState
-    data object Analyzing : UiState
-    data class Done(val result: CatchResult, val commonNames: Map<String, String>, val explanation: String?) : UiState
-    data class Failed(val message: String) : UiState
-}
-
 @Composable
-private fun CatchScreen(analyzer: CatchAnalyzer) {
+private fun CatchScreen(vm: CatchViewModel) {
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
-    val scope = rememberCoroutineScope()
-    var backendUrl by remember { mutableStateOf(prefs.getString("backend", "http://192.168.1.10:8000")!!) }
-    var preview by remember { mutableStateOf<ImageBitmap?>(null) }
-    var pendingCapture by remember { mutableStateOf<Uri?>(null) }
-    var state by remember { mutableStateOf<UiState>(UiState.Idle) }
+    // Saved: Android often stops this activity while the camera app is open, and the photo must not be lost.
+    var pendingCapture by rememberSaveable { mutableStateOf<Uri?>(null) }
     var afterConsent by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     /** Runs [action] now, or after the user agrees to the photo upload. */
@@ -100,30 +77,8 @@ private fun CatchScreen(analyzer: CatchAnalyzer) {
         if (UploadConsent.isGiven(context)) action() else afterConsent = action
     }
 
-    fun analyze(uri: Uri) {
-        preview = context.contentResolver.openInputStream(uri)?.use { stream ->
-            BitmapFactory.decodeStream(stream, null, BitmapFactory.Options().apply { inSampleSize = 4 })?.asImageBitmap()
-        }
-        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-        if (bytes == null) {
-            state = UiState.Failed("讀不到這張照片")
-            return
-        }
-        val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
-        prefs.edit().putString("backend", backendUrl).apply()
-        state = UiState.Analyzing
-        scope.launch {
-            state = try {
-                val response = analyzeOnBackend(backendUrl, bytes, mime)
-                UiState.Done(analyzer.analyze(response), response.commonNames, response.explanation)
-            } catch (e: Exception) {
-                UiState.Failed("連不上後端或辨識失敗：${e.message}")
-            }
-        }
-    }
-
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(::analyze) }
-    val take = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) pendingCapture?.let(::analyze) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(vm::analyze) }
+    val take = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) pendingCapture?.let(vm::analyze) }
 
     afterConsent?.let { action ->
         UploadConsentDialog(
@@ -144,8 +99,8 @@ private fun CatchScreen(analyzer: CatchAnalyzer) {
         }
         OutlinedButton(onClick = { context.startActivity(Intent(context, SpotActivity::class.java)) }) { Text("北部釣點") }
         OutlinedTextField(
-            value = backendUrl,
-            onValueChange = { backendUrl = it },
+            value = vm.backendUrl,
+            onValueChange = { vm.backendUrl = it },
             label = { Text("後端網址") },
             singleLine = true,
             // Autocorrect turned "http" into "https" on Android 8.
@@ -159,7 +114,11 @@ private fun CatchScreen(analyzer: CatchAnalyzer) {
                     val file = File(dir, "catch-${System.currentTimeMillis()}.jpg")
                     val uri = FileProvider.getUriForFile(context, context.packageName + ".photos", file)
                     pendingCapture = uri
-                    take.launch(uri)
+                    try {
+                        take.launch(uri)
+                    } catch (e: ActivityNotFoundException) {
+                        vm.fail("這支手機沒有可以用的相機 App，請改從相簿選照片。")
+                    }
                 }
             }) { Text("拍照") }
             Button(onClick = {
@@ -168,17 +127,20 @@ private fun CatchScreen(analyzer: CatchAnalyzer) {
                 Text("從相簿選")
             }
         }
-        preview?.let {
+        vm.preview?.let {
             Image(it, contentDescription = "漁獲照片", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp))
         }
-        when (val s = state) {
+        when (val s = vm.state) {
             UiState.Idle -> Text("拍一張漁獲照片。在魚旁邊放參考卡或量魚尺，才能估算體長和重量。")
             UiState.Analyzing -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CircularProgressIndicator()
                 Text("辨識中…")
             }
-            is UiState.Failed -> Text(s.message, color = MaterialTheme.colorScheme.error)
-            is UiState.Done -> ResultView(s) { chosen -> state = s.copy(result = analyzer.choose(s.result, chosen)) }
+            is UiState.Failed -> {
+                Text(s.message, color = MaterialTheme.colorScheme.error)
+                if (s.canRetry) OutlinedButton(onClick = vm::retry) { Text("用同一張照片再試一次") }
+            }
+            is UiState.Done -> ResultView(s, vm::choose)
         }
     }
 }

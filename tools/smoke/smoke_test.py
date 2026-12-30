@@ -3,7 +3,8 @@
     python3 tools/smoke/smoke_test.py --apk app-release.apk --out screenshots [--upload]
 
 Checks: the app starts, About shows the licence list, nothing is uploaded before the user agrees, and
-(with --upload) a photo goes to the backend and the result is shown. The backend here is a stub that always
+(with --upload) a photo goes to the backend, the result is shown and survives rotation, and a backend
+error can be retried. The backend here is a stub that always
 returns contract/analyze-response.sample.json, so this tests the app, not recognition accuracy.
 """
 import argparse
@@ -20,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = "io.github.e4903180.fishingapp"
 PORT = 8000
 uploads: list[int] = []
+fail_next = threading.Event()  # the stub answers the next upload with an error
 
 
 class StubBackend(BaseHTTPRequestHandler):
@@ -27,8 +29,14 @@ class StubBackend(BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers["Content-Length"]))
         ok = self.path == "/analyze" and body[:2] == b"\xff\xd8"  # JPEG
         uploads.append(len(body))
-        answer = (ROOT / "contract/analyze-response.sample.json").read_bytes() if ok else b"{}"
-        self.send_response(200 if ok else 400)
+        if fail_next.is_set():
+            fail_next.clear()
+            status, answer = 503, '{"detail":"stub failure"}'.encode()
+        elif ok:
+            status, answer = 200, (ROOT / "contract/analyze-response.sample.json").read_bytes()
+        else:
+            status, answer = 400, b"{}"
+        self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(answer)))
         self.end_headers()
@@ -146,6 +154,27 @@ def main():
             assert uploads, "the result appeared without an upload"
             shot("6-result")
             print(f"uploaded {uploads[-1]} bytes")
+
+            # Rotating recreates the activity: the result must survive without another upload.
+            count = len(uploads)
+            adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
+            for rotation in ("1", "0"):
+                adb("shell", "settings", "put", "system", "user_rotation", rotation)
+                time.sleep(4)
+            find("條石鯛")
+            assert len(uploads) == count, "rotating sent the photo again"
+            shot("7-after-rotation")
+
+            # A backend failure shows its own message and can be retried with the same photo.
+            fail_next.set()
+            tap(find("從相簿選"))
+            time.sleep(4)
+            tap(find("Photo taken"))
+            find("stub failure", timeout=60)
+            shot("8-backend-error")
+            tap(find("再試一次"))
+            find("條石鯛", timeout=60)
+            assert len(uploads) == count + 2
     except Exception:
         shot("failure")
         print(adb("logcat", "-d", "-t", "300", "AndroidRuntime:E", "*:W", check=False)[-6000:])

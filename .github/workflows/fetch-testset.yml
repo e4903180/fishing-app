@@ -182,5 +182,6 @@ jobs:
           github-token: ${{ github.token }}
       - run: python3 -m pip install --user --break-system-packages numpy
       - env:
+          REF: ${{ inputs.reference_run != '' && '--ref ref' || '' }}
           FINAL: ${{ inputs.final && '--final' || '' }}
-        run: python3 -u tools/analyze_embeddings.py --data testdata/study --emb emb $FINAL
+        run: python3 -u tools/analyze_embeddings.py --data testdata/study --emb emb $REF $FINAL

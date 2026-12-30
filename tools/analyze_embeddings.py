@@ -28,7 +28,7 @@ def unit(x):
 
 
 class Study:
-    def __init__(self, data, emb, split):
+    def __init__(self, data, emb, split, ref=None):
         self.cands = read_csv(os.path.join(data, "candidates.csv"))
         t = np.load(os.path.join(emb, "text.npz"))
         assert [c["scientific_name"] for c in self.cands] == list(t["names"])
@@ -43,6 +43,12 @@ class Study:
         self.pos = {n: i for i, n in enumerate(self.name)}
         self.truth = np.array([self.pos[r["species"]] for r in self.rows])
         col = lambda k: np.array([int(c[k]) for c in self.cands])  # noqa: E731
+        self.proto = self.has_ref = None
+        if ref:
+            n = np.load(os.path.join(ref, "names.npz"))
+            assert list(n["names"]) == list(self.name)
+            self.text.update({k: n[k].astype(np.float32) for k in ("gbif", "gbif_com")})
+            self._load_reference(ref)
         self.obs = col("observations") + col("observations_taiwan")
         self.lists = {
             "licensed": col("observations_licensed") > 0,
@@ -51,10 +57,39 @@ class Study:
             "taiwan+angler": np.ones(len(self.cands), bool),
         }
 
+    def _load_reference(self, ref):
+        """Mean image embedding per species (views averaged), centred so 0 means "looks average"."""
+        species = {r["photo"]: r["species"] for r in read_csv(os.path.join(ref, "reference.csv"))}
+        scored = {r["photo"] for r in self.rows}
+        by = defaultdict(list)
+        for path in sorted(glob.glob(os.path.join(ref, "ref-*.npz"))):
+            part = np.load(path)
+            for p, f in zip(part["photos"], part["feats"].astype(np.float32)):
+                assert p not in scored, "a scored photo is also a reference photo"
+                if p in species:
+                    by[species[p]].append(unit(f.mean(0)))
+        self.ref_photos = {self.pos[k]: np.stack(v) for k, v in by.items()}
+        self.has_ref = np.zeros(len(self.name), bool)
+        self.has_ref[list(self.ref_photos)] = True
+        self._proto = {}
+
+    def prototypes(self, shots):
+        if shots not in self._proto:
+            m = np.zeros((len(self.name), self.img.shape[-1]), np.float32)
+            for i, v in self.ref_photos.items():
+                m[i] = unit(v[:shots].mean(0))
+            m[self.has_ref] -= m[self.has_ref].mean(0)
+            self._proto[shots] = m
+        return self._proto[shots]
+
     def logits(self, cfg):
         t = unit(np.mean([self.text[p] for p in cfg["prompts"]], axis=0))
         v = unit(np.mean([self.img[:, self.views.index(v)] for v in cfg["views"]], axis=0))
-        s = self.scale * v @ t.T + cfg["prior"] * np.log(self.obs + 1.0)
+        if cfg.get("ref"):  # species without reference photos get 0 = no evidence either way
+            s0 = self.scale * (v @ t.T + cfg["ref"] * v @ self.prototypes(cfg.get("shots", 99)).T)
+        else:
+            s0 = self.scale * v @ t.T
+        s = cfg.get("temp", 1.0) * s0 + cfg["prior"] * np.log(self.obs + 1.0)
         s[:, ~self.lists[cfg["list"]]] = -np.inf
         return s
 
@@ -122,6 +157,45 @@ def confidence(st, cfg):
             print(f"  confident if {label} >= {g:<5}: answers {100 * m.mean():5.1f}% of photos, right {100 * ok[m].mean() if m.any() else 0:5.1f}%")
 
 
+def explore_reference(st):
+    """Second round: list, prompts and crops are fixed from the first round."""
+    cfg = dict(list="taiwan+angler", prompts=("sci", "sci_com"), views=("center", "squash"), prior=0.5)
+    print(f"reference photos: {sum(map(len, st.ref_photos.values()))} of {int(st.has_ref.sum())} species; covers {100 * st.has_ref[st.truth].mean():.0f}% of photos")
+    show("BASELINE", st.ranks(BASELINE))
+    ref = st.ranks(cfg)
+    show("round 1 best", ref)
+    print("\n== GBIF names")
+    for k in [("gbif",), ("gbif_com",), ("gbif", "gbif_com"), ("sci", "sci_com", "gbif", "gbif_com"), ("sci", "gbif")]:
+        show("+".join(k), st.ranks({**cfg, "prompts": k}), ref)
+    print("\n== reference photos: weight x prior")
+    grid = []
+    for k in [("sci", "sci_com"), ("gbif", "gbif_com"), ("sci", "sci_com", "gbif", "gbif_com")]:
+        for w in (.25, .5, .75, 1, 1.5, 2, 3):
+            for a in (0, .25, .5, 1):
+                c = {**cfg, "prompts": k, "ref": w, "prior": a}
+                r = st.ranks(c)
+                grid.append(((r < 1).mean() + (r < 3).mean(), c, r))
+                if a == .5:
+                    show(f"{'+'.join(k)[:24]} ref={w} prior={a}", r, ref)
+    grid.sort(key=lambda g: -g[0])
+    print("\n== best 15")
+    for _, c, r in grid[:15]:
+        show(f"{'+'.join(c['prompts'])[:24]} ref={c['ref']} prior={c['prior']}", r, ref)
+    best = grid[0][1]
+    print("\n== photos per species, best config")
+    for n in (1, 2, 3, 5, 8, 99):
+        show(f"shots={n}", st.ranks({**best, "shots": n}), ref)
+    print("\n== temperature (probabilities only; ranking changes only through the prior)")
+    for t in (.25, .5, .75, 1, 1.25, 1.5, 2):
+        c = {**best, "temp": t, "prior": best["prior"] * t}
+        p = softmax(st.logits(c))
+        print(f"  temp={t}: log loss {-np.log(p[np.arange(len(p)), st.truth] + 1e-12).mean():.3f}, mean confidence {100 * p.max(1).mean():.1f}%, right {100 * (st.ranks(c) < 1).mean():.1f}%")
+    print("\n== best on tune:", best)
+    strata(st, grid[0][2])
+    errors(st, best)
+    confidence(st, best)
+
+
 def explore(st):
     base = st.ranks(BASELINE)
     show("BASELINE", base)
@@ -165,12 +239,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", required=True)
     ap.add_argument("--emb", required=True)
+    ap.add_argument("--ref", help="folder with reference.csv, ref-*.npz and names.npz")
     ap.add_argument("--final", action="store_true")
     a = ap.parse_args()
-    st = Study(a.data, a.emb, "test" if a.final else "tune")
+    st = Study(a.data, a.emb, "test" if a.final else "tune", a.ref)
     print(f"Config: model=imageomics/bioclip-2; split={'test' if a.final else 'tune'}; photos={len(st.rows)}; species={len(set(st.truth))}; candidates={len(st.cands)}")
     if not a.final:
-        return explore(st)
+        return explore_reference(st) if a.ref else explore(st)
     base = st.ranks(BASELINE)
     for tag, cfg in (("BASELINE", BASELINE), ("CHOSEN", CHOSEN)):
         r = st.ranks(cfg)

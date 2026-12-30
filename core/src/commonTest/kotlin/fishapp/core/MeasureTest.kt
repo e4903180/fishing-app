@@ -25,6 +25,18 @@ class MeasureTest {
         assertEquals(ScaleProblem.MARKER_TOO_SKEWED, r.problem)
     }
 
+    @Test fun markerTiltedAlongItsDiagonalIsRejected() {
+        // A 45-degree tilt along the diagonal: a rhombus with four equal sides, but the scale is off by 15 %+.
+        val rhombus = listOf(Px(0.0, 141.0), Px(100.0, 0.0), Px(200.0, 141.0), Px(100.0, 282.0))
+        val r = assertIs<ScaleResult.Rejected>(ReferenceScale.fromSquareMarker(rhombus, 50.0))
+        assertEquals(ScaleProblem.MARKER_TOO_SKEWED, r.problem)
+    }
+
+    @Test fun rotatedButFlatMarkerIsAccepted() {
+        val diamond = listOf(Px(0.0, 100.0), Px(100.0, 0.0), Px(200.0, 100.0), Px(100.0, 200.0))
+        assertIs<ScaleResult.Ok>(ReferenceScale.fromSquareMarker(diamond, 50.0))
+    }
+
     @Test fun tinyMarkerIsRejected() {
         val tiny = listOf(Px(0.0, 0.0), Px(20.0, 0.0), Px(20.0, 20.0), Px(0.0, 20.0))
         assertEquals(ScaleProblem.MARKER_TOO_SMALL, assertIs<ScaleResult.Rejected>(ReferenceScale.fromSquareMarker(tiny, 50.0)).problem)

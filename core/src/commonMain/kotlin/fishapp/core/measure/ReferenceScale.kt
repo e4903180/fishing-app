@@ -25,8 +25,9 @@ object ReferenceScale {
     const val MIN_MARKER_SIDE_PX = 50.0
 
     /**
-     * Longest side / shortest side of the detected marker above which the photo is
-     * too oblique for a single scale factor to be trusted.
+     * Longest / shortest side, and longer / shorter diagonal, of the detected marker above
+     * which the photo is too oblique for a single scale factor to be trusted. Both are needed:
+     * a tilt along the marker's diagonal gives a rhombus, whose four sides stay equal.
      */
     const val MAX_SIDE_RATIO = 1.15
 
@@ -41,7 +42,9 @@ object ReferenceScale {
         val shortest = sides.min()
         val longest = sides.max()
         if (shortest < MIN_MARKER_SIDE_PX) return ScaleResult.Rejected(ScaleProblem.MARKER_TOO_SMALL)
-        if (longest / shortest > MAX_SIDE_RATIO) return ScaleResult.Rejected(ScaleProblem.MARKER_TOO_SKEWED)
+        val diagonals = listOf(corners[0].distanceTo(corners[2]), corners[1].distanceTo(corners[3]))
+        val skew = maxOf(longest / shortest, diagonals.max() / diagonals.min())
+        if (!(skew <= MAX_SIDE_RATIO)) return ScaleResult.Rejected(ScaleProblem.MARKER_TOO_SKEWED)
         return ScaleResult.Ok(Scale(sideMm / sides.average(), ScaleSource.ARUCO_CARD))
     }
 
@@ -55,6 +58,9 @@ object ReferenceScale {
 }
 
 object FishLength {
+    /** Snout and tail closer than this are the same point: no fish was located. */
+    const val MIN_FISH_PX = 1.0
+
     /** Straight-line length between snout tip and tail tip, in millimetres. */
     fun mm(snout: Px, tail: Px, scale: Scale): Double = snout.distanceTo(tail) * scale.mmPerPixel
 }

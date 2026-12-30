@@ -5,7 +5,7 @@ name: Android smoke test
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["androidApp/**", "core/src/commonMain/**", "contract/**", "*.gradle.kts", "gradle/**", "gradle.properties", "tools/smoke/**", ".github/workflows/android-smoke.yml"]
+    paths: ["androidApp/**", "core/src/commonMain/**", "core/src/jvmMain/**", "contract/**", "*.gradle.kts", "gradle/**", "gradle.properties", "tools/smoke/**", ".github/workflows/android-smoke.yml"]
 
 concurrency:
   group: android-smoke-${{ github.ref }}
@@ -63,15 +63,3 @@ jobs:
           name: screenshots-api-${{ matrix.api }}
           path: screenshots
           retention-days: 14
-      # TEMPORARY: used once to fetch the README screenshots, removed in the next commit.
-      - if: matrix.api == 36
-        run: |
-          pip install -q pillow
-          python3 - <<'PY'
-          import base64, glob, io
-          from PIL import Image
-          for f in sorted(glob.glob("screenshots/api-36/*.png")):
-              im = Image.open(f).convert("RGB"); im.thumbnail((540, 1200))
-              b = io.BytesIO(); im.save(b, "JPEG", quality=82)
-              print("IMG", f.split("/")[-1], base64.b64encode(b.getvalue()).decode())
-          PY

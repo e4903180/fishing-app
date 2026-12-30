@@ -8,6 +8,11 @@
 - 模擬器測試 `android-smoke.yml`：在 Android 8 和 16 上安裝 release 版走一遍，後端是固定回應。
 - 新增隱私權說明、授權清單、Google Play 要求、簽章和實機測試步驟，並改寫 README。README 原本寫魚種名錄來自中研院，實際上程式用的是 iNaturalist，已更正。
 
+## 2026-12-30
+
+- 檢查 core 的體長和重量計算，修了四個問題：參考卡沿對角線傾斜時沒有擋下（最大誤差 23%）、FL／SL 的係數被拿來乘全長、魚頭和魚尾同一點時 App 選魚種會閃退、Excel 存的 CSV（有 BOM）讀不進來。量測：[2026-12-30-marker-skew](benchmarks/2026-12-30-marker-skew.md)。
+- 後端：Claude 失敗、金鑰沒設、照片讀不了時，回傳 App 能直接顯示的訊息，不再是空的 HTTP 500；辨識時不再卡住其他請求；限制照片大小；Claude 給的座標超出範圍時當作沒找到，不再硬夾到圖片邊緣。
+
 ## 2026-12-02
 
 - 後端 `backend/`（FastAPI）：ArUco 參考卡偵測、可列印的參考卡、Claude 層（魚種排序、端點、量魚尺讀數）、BioCLIP 2 層。共 12 個測試；Claude 和 BioCLIP 的實際呼叫還沒有用真的金鑰和權重跑過。

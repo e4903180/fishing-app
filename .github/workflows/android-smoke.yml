@@ -1,0 +1,65 @@
+name: Android smoke test
+
+# Builds the release APK with a throwaway key, installs it on emulators (oldest and newest supported
+# Android) and walks through the main flow with a stub backend. No Claude API calls.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["androidApp/**", "core/src/commonMain/**", "contract/**", "*.gradle.kts", "gradle/**", "gradle.properties", "tools/smoke/**", ".github/workflows/android-smoke.yml"]
+
+concurrency:
+  group: android-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: release build on Android API ${{ matrix.api }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 36]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # versionCode = commit count
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build release APK with a throwaway key
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/throwaway.jks
+          ANDROID_KEYSTORE_PASSWORD: throwaway
+          ANDROID_KEY_ALIAS: throwaway
+        run: |
+          keytool -genkeypair -storetype PKCS12 -keystore "$ANDROID_KEYSTORE_FILE" -alias throwaway \
+            -keyalg RSA -keysize 2048 -validity 2 -dname "CN=throwaway" -storepass throwaway
+          ./gradlew :androidApp:assembleRelease --console=plain
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          API_LEVEL: ${{ matrix.api }}
+          APK: androidApp/build/outputs/apk/release/androidApp-release.apk
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: tools/smoke/run_ci.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-api-${{ matrix.api }}
+          path: screenshots
+          retention-days: 14

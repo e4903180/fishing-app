@@ -3,6 +3,8 @@
 build/
 .kotlin/
 local.properties
+*.apk
+*.aab
 *.iml
 .idea/
 .DS_Store
@@ -17,6 +19,9 @@ keystore/
 *.jks
 *.keystore
 *.p12
+keystore.properties
+keystore.base64
+*.pepk
 .env
 *.env
 secrets/

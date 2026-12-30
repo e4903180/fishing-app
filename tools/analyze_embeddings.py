@@ -15,7 +15,9 @@ from collections import Counter, defaultdict
 import numpy as np
 
 BASELINE = dict(list="licensed", prompts=("sci",), views=("center",), prior=0.0)
-CHOSEN = BASELINE  # set from the tune results; see docs/benchmarks/
+# Picked on the tune split only; every step is in docs/benchmarks/. temp and prior are scaled together,
+# so temp changes the probabilities but not the ranking.
+CHOSEN = dict(list="taiwan+angler", prompts=("gbif", "gbif_com"), views=("center", "squash"), ref=0.75, temp=0.5, prior=0.125)
 
 
 def read_csv(path):
@@ -90,26 +92,7 @@ class Study:
         w = unit(np.mean([self.text[p] for p in cfg["prompts"]], axis=0))
         if cfg.get("ref"):  # species without reference photos get 0 = no evidence either way
             w = w + cfg["ref"] * self.prototypes(cfg.get("shots", 99), cfg.get("open_only", False))
-        if cfg.get("steps"):
-            w = self.finetune(w, cfg["steps"], cfg["keep"])
         return w, cfg["prior"] * np.log(self.obs + 1.0), cfg.get("temp", 1.0) * self.scale
-
-    def finetune(self, w0, steps, keep, lr=1e-3):
-        """Adam on the reference photos only, starting from w0; `keep` pulls the weights back towards w0."""
-        key = (hash(w0.tobytes()), steps, keep)
-        if key in self._proto:
-            return self._proto[key]
-        x = np.concatenate(list(self.ref_photos.values()))
-        y = np.concatenate([np.full(len(v), i) for i, v in self.ref_photos.items()])
-        w, m, u = w0.copy(), np.zeros_like(w0), np.zeros_like(w0)
-        for t in range(1, steps + 1):
-            p = softmax(self.scale * x @ w.T)
-            p[np.arange(len(y)), y] -= 1
-            g = (self.scale * p.T @ x / len(y) + keep * (w - w0)).astype(np.float32)
-            m, u = .9 * m + .1 * g, .999 * u + .001 * g * g
-            w = w - lr * (m / (1 - .9 ** t)) / (np.sqrt(u / (1 - .999 ** t)) + 1e-8)
-        self._proto[key] = w
-        return w
 
     def logits(self, cfg):
         w, bias, scale = self.classifier(cfg)
@@ -172,11 +155,20 @@ def errors(st, cfg, limit=60):
     print("per species top1:", "; ".join(f"{st.name[t]} {sum(v)}/{len(v)}" for t, v in sorted(per.items(), key=lambda kv: np.mean(kv[1]))))
 
 
+def worst(st, cfg, n=24):
+    """The most confident mistakes, with a link to look at the photo."""
+    p = softmax(st.logits(cfg))
+    top = p.argmax(1)
+    wrong = sorted(np.flatnonzero(top != st.truth), key=lambda i: -p[i].max())
+    for i in wrong[:n]:
+        print(f"  {p[i].max():.2f} {st.name[st.truth[i]]} -> {st.name[top[i]]} {st.rows[i]['photo_url']}")
+
+
 def confidence(st, cfg):
     p = softmax(st.logits(cfg))
     order = np.sort(p, axis=1)
     top, lead, ok = order[:, -1], order[:, -1] / order[:, -2], st.ranks(cfg) < 1
-    for label, x, grid in (("probability", top, (.3, .4, .5, .6, .7, .8, .9, .95)), ("lead ratio", lead, (1.3, 2, 3, 5, 10, 20, 50))):
+    for label, x, grid in (("probability", top, (.3, .4, .5, .55, .6, .65, .7, .75, .8, .85, .9, .95)), ("lead ratio", lead, (1.3, 2, 3, 5, 10, 20, 50))):
         for g in grid:
             m = x >= g
             print(f"  confident if {label} >= {g:<5}: answers {100 * m.mean():5.1f}% of photos, right {100 * ok[m].mean() if m.any() else 0:5.1f}%")
@@ -207,21 +199,6 @@ def explore_reference(st):
     for _, c, r in grid[:15]:
         show(f"{'+'.join(c['prompts'])[:24]} ref={c['ref']} prior={c['prior']}", r, ref)
     best = grid[0][1]
-    print("\n== fine-tuning the weights on the reference photos")
-    tuned = []
-    for keep in (0, .1, 1):
-        for steps in (5, 10, 20, 40, 80):
-            for a in (0, .25, .5):
-                c = {**best, "steps": steps, "keep": keep, "prior": a}
-                r = st.ranks(c)
-                tuned.append(((r < 1).mean() + (r < 3).mean(), c, r))
-                if a == .25:
-                    show(f"keep={keep} steps={steps} prior={a}", r, ref)
-    tuned.sort(key=lambda g: -g[0])
-    for _, c, r in tuned[:5]:
-        show(f"best: keep={c['keep']} steps={c['steps']} prior={c['prior']}", r, ref)
-    if tuned[0][0] > grid[0][0]:
-        best, grid = tuned[0][1], tuned
     print("\n== photos per species, best config")
     for n in (1, 2, 3, 5, 8, 99):
         show(f"shots={n}", st.ranks({**best, "shots": n}), ref)
@@ -232,9 +209,12 @@ def explore_reference(st):
         p = softmax(st.logits(c))
         print(f"  temp={t}: log loss {-np.log(p[np.arange(len(p)), st.truth] + 1e-12).mean():.3f}, mean confidence {100 * p.max(1).mean():.1f}%, right {100 * (st.ranks(c) < 1).mean():.1f}%")
     print("\n== best on tune:", best)
-    strata(st, grid[0][2])
-    errors(st, best)
-    confidence(st, best)
+    print("== CHOSEN:", CHOSEN)
+    show("CHOSEN", st.ranks(CHOSEN), ref)
+    strata(st, st.ranks(CHOSEN))
+    errors(st, CHOSEN)
+    confidence(st, CHOSEN)
+    worst(st, CHOSEN)
 
 
 def explore(st):

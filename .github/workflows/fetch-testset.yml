@@ -15,6 +15,9 @@ on:
       embeddings_run:
         description: Run id whose embeddings to reuse (empty = compute them; needs photos_run)
         default: ""
+      reference_run:
+        description: Run id whose reference photos to reuse; "new" collects them (needs photos_run)
+        default: ""
       final:
         description: Score the test split (only after settings are fixed)
         type: boolean
@@ -86,9 +89,72 @@ jobs:
           path: out
           retention-days: 90
 
+  reference:
+    if: inputs.reference_run == 'new'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: species-study
+          path: testdata/study
+          run-id: ${{ inputs.photos_run }}
+          github-token: ${{ github.token }}
+      - run: python3 -u tools/fetch_reference.py --study testdata/study --out testdata/reference
+      - uses: actions/upload-artifact@v4
+        with:
+          name: species-reference
+          path: testdata/reference
+          retention-days: 90
+
+  reference-embed:
+    needs: reference
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["0/9", "1/9", "2/9", "3/9", "4/9", "5/9", "6/9", "7/9", "8/9", "names"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r backend/requirements-ml.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: bioclip-2-weights-v1
+      - uses: actions/download-artifact@v4
+        with:
+          name: species-reference
+          path: testdata/reference
+      - uses: actions/download-artifact@v4
+        with:
+          name: species-study
+          path: testdata/study
+          run-id: ${{ inputs.photos_run }}
+          github-token: ${{ github.token }}
+      - env:
+          PART: ${{ matrix.part }}
+        run: |
+          mkdir -p out
+          if [ "$PART" = names ]; then
+            python -u tools/embed_photos.py --data testdata/study --names testdata/reference/names.csv --out out/names.npz
+          else
+            python -u tools/embed_photos.py --data testdata/reference --views center,squash --shard "$PART" --out "out/ref-${PART%/*}.npz"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reference-embeddings-${{ strategy.job-index }}
+          path: out
+          retention-days: 90
+
   analyze:
     if: ${{ !failure() && !cancelled() }}
-    needs: embed
+    needs: [embed, reference-embed]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -105,6 +171,14 @@ jobs:
           merge-multiple: true
           path: emb
           run-id: ${{ inputs.embeddings_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        if: inputs.reference_run != ''
+        with:
+          pattern: "*reference*"
+          merge-multiple: true
+          path: ref
+          run-id: ${{ inputs.reference_run == 'new' && github.run_id || inputs.reference_run }}
           github-token: ${{ github.token }}
       - run: python3 -m pip install --user --break-system-packages numpy
       - env:

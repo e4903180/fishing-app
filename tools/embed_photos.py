@@ -4,6 +4,7 @@ lists can be compared without running the model again.
 
   embed_photos.py --data DIR --shard 0/8 --out image-0.npz     image embeddings, several crops
   embed_photos.py --data DIR --texts --out text.npz            text embeddings, several prompts
+  embed_photos.py --data DIR --names names.csv --out names.npz  the best prompts with GBIF names
 """
 import argparse
 import csv
@@ -57,6 +58,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--texts", action="store_true")
+    ap.add_argument("--names", help="CSV with scientific_name,gbif_name")
+    ap.add_argument("--views", default=",".join(VIEWS))
     a = ap.parse_args()
     import open_clip
     import torch
@@ -66,11 +69,17 @@ def main():
     model.eval()
     unit = lambda x: x / x.norm(dim=-1, keepdim=True)  # noqa: E731
     with torch.inference_mode():
-        if a.texts:
+        if a.texts or a.names:
             tok = open_clip.get_tokenizer(MODEL_ID)
             with open(os.path.join(a.data, "candidates.csv"), encoding="utf-8") as f:
                 cands = list(csv.DictReader(f))
-            per = [prompts(c) for c in cands]
+            if a.names:
+                with open(a.names, encoding="utf-8") as f:
+                    gbif = {r["scientific_name"]: r["gbif_name"] or r["scientific_name"] for r in csv.DictReader(f)}
+                renamed = [prompts({**c, "scientific_name": gbif[c["scientific_name"]]}) for c in cands]
+                per = [{"gbif": p["sci"], "gbif_com": p["sci_com"]} for p in renamed]
+            else:
+                per = [prompts(c) for c in cands]
             out = {}
             for key in per[0]:
                 flat, k = [t for p in per for t in p[key]], len(per[0][key])
@@ -81,13 +90,14 @@ def main():
             return
         i, n = map(int, a.shard.split("/"))
         photos = sorted(os.listdir(os.path.join(a.data, "photos")))[i::n]
+        views = a.views.split(",")
         feats = []
         for j, p in enumerate(photos):
             img = ImageOps.exif_transpose(Image.open(os.path.join(a.data, "photos", p))).convert("RGB")
-            feats.append(unit(model.encode_image(torch.stack([pre(view(img, v)) for v in VIEWS]))).numpy().astype(np.float16))
+            feats.append(unit(model.encode_image(torch.stack([pre(view(img, v)) for v in views]))).numpy().astype(np.float16))
             if j % 20 == 0:
                 print(j, len(photos), flush=True)
-        np.savez(a.out, photos=np.array(photos), views=np.array(VIEWS), feats=np.stack(feats))
+        np.savez(a.out, photos=np.array(photos), views=np.array(views), feats=np.stack(feats))
 
 
 if __name__ == "__main__":

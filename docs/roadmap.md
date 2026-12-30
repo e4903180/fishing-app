@@ -6,4 +6,4 @@
 | 2 | repo、共用核心、桌面量測工具、CI、Android 骨架、開源測試照片 | 進行中 |
 | 3 | 辨識後端（BioCLIP 2、Claude、ArUco／量魚尺）、App 接上後端、用照片量測 | 進行中 |
 | 4 | 簽章金鑰、發布管道、第一次安裝到實機（[ADR-010](adr/0010-release-signing-and-versioning.md)、[release/](release/)） | 進行中：建置和文件完成，等 tony 產生金鑰並實機測試 |
-| 5 | 釣點分析 | 未開始 |
+| 5 | 釣點分析（[research-02](research/research-02-fishing-spots.md)、ADR-011） | 第一版完成，還沒用真實預報驗證；水深未接 |

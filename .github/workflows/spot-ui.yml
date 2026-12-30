@@ -1,0 +1,48 @@
+name: Spot screens
+
+# Opens the fishing-spot screens on an emulator with the network off and saves screenshots.
+# The forecast shown is made up by tools/spot_ui_smoke.py; no weather service is contacted.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "androidApp/src/main/kotlin/fishapp/android/Spot*.kt"
+      - "core/src/commonMain/kotlin/fishapp/core/spot/**"
+      - "tools/spot_ui_smoke.py"
+      - ".github/workflows/spot-ui.yml"
+
+concurrency:
+  group: spot-ui-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :androidApp:assembleDebug --console=plain
+      - name: Allow KVM
+        run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: python3 tools/spot_ui_smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spot-screens
+          path: spot-screens/
+          retention-days: 7

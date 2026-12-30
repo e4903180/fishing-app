@@ -43,14 +43,12 @@ IMG_0001.jpg,Oplegnathus fasciatus,312,540
 
 不知道學名的話，先寫中文名，我再幫你對照。目標是 30 到 50 筆。這些照片不會上傳到 GitHub。
 
-## 5. 在自己的電腦上跑後端，手機裝 App
+## 5. 簽章金鑰和第一次實機測試
 
-1. 照 [backend/README.md](../backend/README.md) 的步驟啟動後端。
-2. 到 repo 的 **Actions → CI**，點最新一次在 main 上成功的執行，下載 `fishing-app-debug-apk`，解壓縮後把 APK 傳到 Android 手機上安裝。第一次安裝時，要允許「安裝不明來源的應用程式」。
-3. 打開 App，把「後端網址」改成 `http://<你電腦的區網 IP>:8000`。手機要跟電腦連同一個 Wi-Fi。
+1. 照 [release/signing.md](release/signing.md) 產生簽章金鑰，備份兩份。要在第一次安裝之前做。
+2. 照 [release/first-device-test.md](release/first-device-test.md) 啟動後端、安裝 App，跑完測試表。
 
-## 之後（第四步，要正式發布時才需要）
+## 之後
 
-- 用 Android 簽章金鑰，我會寫好產生金鑰的指令，但金鑰要存在你那裡，並且備份兩份。
-- 要上架 Google Play 的話，需要 Google Play 開發者帳號（一次性 US$25）。
+- 要不要上架 Google Play、需要準備什麼：見 [release/google-play.md](release/google-play.md)。
 - iPhone 版需要一台 Mac。

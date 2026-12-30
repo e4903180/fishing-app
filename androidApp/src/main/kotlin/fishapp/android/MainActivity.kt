@@ -1,6 +1,7 @@
 package fishapp.android
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
@@ -116,6 +117,7 @@ private fun CatchScreen(analyzer: CatchAnalyzer) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("漁獲辨識", style = MaterialTheme.typography.headlineSmall)
+        OutlinedButton(onClick = { context.startActivity(Intent(context, SpotActivity::class.java)) }) { Text("北部釣點") }
         OutlinedTextField(
             value = backendUrl,
             onValueChange = { backendUrl = it },

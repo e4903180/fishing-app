@@ -1,5 +1,11 @@
 # Devlog
 
+## 2026-12-30（釣點分析）
+
+- 新增 `core` 的 `spot` 套件：Open-Meteo 解析、潮汐轉折點、氣象署潮汐表接口、海況分級、釣點清單。
+- App 新增「北部釣點」畫面，內建 36 個釣點，附能不能釣的規定和來源。
+- `fishbench` 新增 `spots` 和 `tide`。雲端環境連不到 Open-Meteo，真實預報還沒跑過。
+
 ## 2026-12-02
 
 - 後端 `backend/`（FastAPI）：ArUco 參考卡偵測、可列印的參考卡、Claude 層（魚種排序、端點、量魚尺讀數）、BioCLIP 2 層。共 12 個測試；Claude 和 BioCLIP 的實際呼叫還沒有用真的金鑰和權重跑過。

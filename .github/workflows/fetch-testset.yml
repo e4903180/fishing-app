@@ -1,16 +1,18 @@
 name: Fetch open test set
 
-# Manual only. Downloads CC0 / CC BY / CC BY-NC fish photos from northern Taiwan
-# (iNaturalist) and uploads them as an artifact. Photos never enter git.
+# Manual only, no API key. Downloads CC0 / CC BY / CC BY-NC photos of northern-Taiwan angling fish
+# (iNaturalist, uploaded after BioCLIP 2's training snapshot), splits them into tune / test, and
+# optionally saves BioCLIP 2 embeddings. Photos stay in artifacts, never in git.
 on:
   workflow_dispatch:
     inputs:
-      species:
-        description: Most-observed species to include
-        default: "40"
-      per_species:
-        description: Photos per species
-        default: "5"
+      per_split:
+        description: Photos per species in each of tune and test
+        default: "6"
+      embed:
+        description: Also compute BioCLIP 2 embeddings
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -24,9 +26,51 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python tools/fetch_open_testset.py --out testdata/open --species "${{ inputs.species }}" --per-species "${{ inputs.per_species }}"
+      - env:
+          PER_SPLIT: ${{ inputs.per_split }}
+        run: python -u tools/fetch_species_study.py --out testdata/study --per-split "$PER_SPLIT"
       - uses: actions/upload-artifact@v4
         with:
-          name: open-testset
-          path: testdata/open
-          retention-days: 30
+          name: species-study
+          path: testdata/study
+          retention-days: 90
+
+  embed:
+    if: inputs.embed
+    needs: fetch
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        part: ["0/6", "1/6", "2/6", "3/6", "4/6", "5/6", "texts"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r backend/requirements-ml.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: bioclip-2-weights-v1
+      - uses: actions/download-artifact@v4
+        with:
+          name: species-study
+          path: testdata/study
+      - env:
+          PART: ${{ matrix.part }}
+        run: |
+          mkdir -p out
+          if [ "$PART" = texts ]; then
+            python -u tools/embed_photos.py --data testdata/study --texts --out out/text.npz
+          else
+            python -u tools/embed_photos.py --data testdata/study --shard "$PART" --out "out/image-${PART%/*}.npz"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: embeddings-${{ strategy.job-index }}
+          path: out
+          retention-days: 90

@@ -10,7 +10,7 @@ on:
         description: Backend layers (bioclip = free; claude or bioclip,claude = paid)
         default: bioclip
       photos_run:
-        description: Run id of "Fetch open test set" whose photos to score
+        description: Run id of "Fetch open test set" that has the species-study photos
         required: true
       split:
         description: tune while changing settings, test for the final number

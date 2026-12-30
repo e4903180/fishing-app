@@ -7,7 +7,7 @@
 | 層 | 做什麼 | 需要 |
 |---|---|---|
 | ArUco | 找參考卡，換算比例尺 | 一定會跑（OpenCV） |
-| bioclip | BioCLIP 2 對北部魚種清單做 zero-shot 排序 | `requirements-ml.txt`，第一次啟動會下載約 1.7 GB 的權重 |
+| bioclip | 免費、不用金鑰。BioCLIP 2 對 1,420 種台灣魚類排序（資料在 [`fishid/data/`](fishid/data/README.md)，限非商用） | `requirements-ml.txt`，第一次啟動會下載約 1.7 GB 的權重 |
 | claude | 看照片並給出魚種排序、魚頭和魚尾的位置、量魚尺讀數 | `ANTHROPIC_API_KEY` |
 
 ## 在自己的電腦上跑
@@ -19,7 +19,7 @@ pip install -r requirements-dev.txt          # 只用 claude 層
 # pip install -r requirements-ml.txt         # 要加 bioclip 層時再裝
 export ANTHROPIC_API_KEY=...                 # 不要寫進任何檔案
 export FISHID_SPECIES=../testdata/open/species-north-tw.csv   # 先跑 tools/fetch_open_testset.py
-export FISHID_LAYERS=claude                  # 或 bioclip,claude
+export FISHID_LAYERS=claude                  # 或 bioclip,claude；只認魚種用 bioclip，不用金鑰也不用設 FISHID_SPECIES
 uvicorn fishid.app:app --host 0.0.0.0 --port 8000
 ```
 

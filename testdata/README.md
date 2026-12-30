@@ -16,10 +16,15 @@ testdata/
 
 ## 開源測試照片（快速檢查用）
 
-在 GitHub 的 Actions 頁面手動執行「Fetch open test set」，下載 artifact 後解壓到 `testdata/open/`。也可以在自己的電腦上執行：
+在 GitHub 的 Actions 頁面手動執行「Fetch open test set」，或在自己的電腦上執行：
 
 ```bash
-python3 tools/fetch_open_testset.py --out testdata/open --species 40 --per-species 5
+python3 tools/fetch_species_study.py --out testdata/study
 ```
 
-來源是 iNaturalist 北部台灣（北緯 24.6–25.4、東經 121.0–122.1）的研究級魚類觀察紀錄，只取 CC0、CC BY、CC BY-NC 授權的照片。授權和作者記錄在 `ATTRIBUTION.csv`。這些照片沒有量魚尺，只能用來測魚種辨識。
+- 80 種釣魚對象魚（`tools/angler_species_north_tw.csv`），來源是 iNaturalist 的研究級觀察，只取 CC0、CC BY、CC BY-NC。
+- 只用 2024-05-01 之後上傳的照片。BioCLIP 2 的訓練資料包含那天以前的 iNaturalist 照片，用舊照片會量到「記憶」而不是「辨識」。
+- 分成 `tune`（調整設定用）和 `test`（最後評分用），同一位拍攝者只會在其中一邊。調整設定時不要看 `test` 的結果。
+- 授權和作者記錄在 `manifest.csv`。這些照片沒有量魚尺，只能用來測魚種辨識。
+
+`tools/fetch_open_testset.py` 是舊的做法（最常被觀察的魚，不避開訓練資料），只適合拿來快速試跑。

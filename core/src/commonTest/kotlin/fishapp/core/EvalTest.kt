@@ -42,6 +42,21 @@ class EvalTest {
         assertTrue("length" in v.reason)
     }
 
+    @Test fun measuringFewerLengthsIsWorse() {
+        val both = listOf(Prediction("1.jpg", listOf("A a"), lengthMm = 330.0), Prediction("2.jpg", listOf("C c"), lengthMm = 200.0))
+        val before = Evaluate.metrics(truth, both)
+        val fewer = Evaluate.metrics(truth, listOf(both[0].copy(lengthMm = null), Prediction("2.jpg", listOf("B b"), lengthMm = 200.0)))
+        val none = Evaluate.metrics(truth, both.map { it.copy(lengthMm = null) })
+        assertFalse(Compare.verdict(before, fewer).adopt)
+        assertTrue("lengthMedianRelErr" in Compare.verdict(before, none).reason)
+    }
+
+    @Test fun confidentAccuracyIgnoresPhotosWhereTheAppAsks() {
+        val m = Evaluate.metrics(truth, listOf(Prediction("1.jpg", listOf("A a"), confident = true), Prediction("2.jpg", listOf("C c"), confident = false)))
+        assertEquals(0.5, m.confidentShare)
+        assertEquals(1.0, m.confidentAccuracy)
+    }
+
     @Test fun percentileNearestRank() {
         assertEquals(3.0, Evaluate.percentile(listOf(5.0, 1.0, 3.0, 2.0, 4.0), 0.5))
         assertEquals(5.0, Evaluate.percentile(listOf(5.0, 1.0, 3.0, 2.0, 4.0), 0.9))

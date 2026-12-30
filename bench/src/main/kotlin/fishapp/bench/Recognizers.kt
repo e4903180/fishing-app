@@ -34,8 +34,8 @@ class FixtureRecognizer(private val file: File) : Recognizer {
         byPhoto[photo.name] ?: error("no fixture for ${photo.name}")
 }
 
-/** Calls the recognition backend: POST {baseUrl}/analyze with the image bytes. */
-class HttpRecognizer(private val baseUrl: String, timeoutSeconds: Long = 60) : Recognizer {
+/** Same timeout as the app. Calls the recognition backend: POST {baseUrl}/analyze with the image bytes. */
+class HttpRecognizer(private val baseUrl: String, timeoutSeconds: Long = 120) : Recognizer {
     private val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build()
     private val timeout = Duration.ofSeconds(timeoutSeconds)
     override val description = "http:$baseUrl"

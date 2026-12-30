@@ -37,19 +37,43 @@ def wait_for(needle, seconds=30):
     raise SystemExit(f"did not find {needle!r}; on screen: {[t for t, _ in seen]}")
 
 
-def tap(needle):
-    x1, y1, x2, y2 = map(int, re.findall(r"\d+", wait_for(needle)))
-    adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
-    time.sleep(1)
+def on_screen(needle, seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            if any(needle in t for t, _ in texts()):
+                return True
+        except (subprocess.CalledProcessError, ET.ParseError):
+            pass
+        time.sleep(1)
+    return False
+
+
+def tap(needle, then):
+    """Taps, then waits for [then]. A slow emulator can drop a tap, so retries are allowed but printed."""
+    for attempt in range(3):
+        bounds = wait_for(needle)
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", bounds))
+        adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+        if on_screen(then, 10):
+            print(f"tap {needle}: ok on try {attempt + 1}", flush=True)
+            return
+        print(f"tap {needle} at {bounds}: no {then!r} yet", flush=True)
+    wait_for(then, 1)
 
 
 def shot(name):
+    try:
+        print(f"[{name}]", " / ".join(t for t, _ in texts()), flush=True)
+    except (subprocess.CalledProcessError, ET.ParseError):
+        print(f"[{name}] no text dump", flush=True)
     (OUT / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
 
 
 def scroll(times=1):
+    w, h = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size").decode())[-1])
     for _ in range(times):
-        adb("shell", "input", "swipe", "500", "1500", "500", "500", "400")
+        adb("shell", "input", "swipe", str(w // 2), str(h * 3 // 4), str(w // 2), str(h // 4), "400")
     time.sleep(1)
 
 
@@ -74,15 +98,12 @@ adb("install", "-r", str(apk))
 adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
 time.sleep(3)
 adb("shell", "am", "start", "-W", "-n", f"{PKG}/fishapp.android.MainActivity")
-tap("北部釣點")
-wait_for("永安漁港")
+tap("北部釣點", then="永安漁港")
 shot("1-list")
-tap("東北角")
-wait_for("鼻頭角")
+tap("東北角", then="鼻頭角")
 shot("2-northeast")
 
-tap("深澳漁港")
-wait_for("沒有拿到預報")
+tap("深澳漁港", then="沒有拿到預報")
 shot("3-no-data-top")
 scroll()
 wait_for("無法判斷")
@@ -91,8 +112,7 @@ adb("shell", "input", "keyevent", "BACK")
 
 adb("shell", f"run-as {PKG} mkdir -p cache/spots")
 adb("shell", f"run-as {PKG} sh -c 'cat > cache/spots/bitou_25.128_121.923.json'", input=synthetic_forecast().encode())
-tap("鼻頭角")
-wait_for("預報抓取時間")
+tap("鼻頭角", then="預報抓取時間")
 shot("5-forecast-top")
 scroll()
 wait_for("不要去")

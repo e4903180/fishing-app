@@ -1,0 +1,72 @@
+name: Signed release build
+
+# Manual only, main only. Builds and signs the APK (direct install) and the AAB (Google Play), then keeps
+# them as an artifact. It never creates a GitHub release and never uploads to a store: tony does that by hand.
+# Needs the "release" environment with the signing secrets, see docs/release/signing.md.
+# This repository is public, so anyone signed in to GitHub can download the artifact.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # versionCode = commit count
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true # build the signed app from clean inputs
+      - run: ./gradlew :core:jvmTest :bench:test --console=plain
+      - name: Restore the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is not set in the release environment (docs/release/signing.md)"; exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/release.jks"
+      - name: Build and sign
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: ./gradlew :androidApp:assembleRelease :androidApp:bundleRelease --console=plain
+      - name: Delete the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+      - name: Check the signature and collect the files
+        run: |
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          apk=androidApp/build/outputs/apk/release/androidApp-release.apk
+          "$tools/apksigner" verify --print-certs "$apk" | tee certs.txt
+          name=$("$tools/aapt2" dump badging "$apk" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+          code=$("$tools/aapt2" dump badging "$apk" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")
+          mkdir -p out
+          cp "$apk" "out/fishing-app-$name-$code.apk"
+          cp androidApp/build/outputs/bundle/release/androidApp-release.aab "out/fishing-app-$name-$code.aab"
+          (cd out && sha256sum *.apk *.aab | tee SHA256SUMS.txt)
+          {
+            echo "### fishing-app $name（versionCode $code）"
+            echo; echo "Commit: \`$GITHUB_SHA\`"
+            echo '```'; cat certs.txt out/SHA256SUMS.txt; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fishing-app-signed
+          path: out
+          retention-days: 7

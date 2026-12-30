@@ -1,4 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">漁獲辨識</string>
+
+    <!-- Photo upload consent. If the meaning changes, raise UploadConsent.KEY. -->
+    <string name="consent_title">照片會上傳</string>
+    <string name="consent_what">為了辨識魚種和估算體長，你拍的或選的照片會傳到「後端網址」那台電腦，照片檔案裡附帶的資訊（例如拍攝時間，可能還有地點）也會一起送出。</string>
+    <string name="consent_who">後端可能會把縮小後的照片交給 Anthropic 的 Claude 服務辨識。照片不會用在廣告，也不會賣給別人。</string>
+    <string name="consent_more">之後可以在「關於」裡看隱私權說明，或收回同意。</string>
+    <string name="consent_agree">同意並繼續</string>
+    <string name="consent_decline">不同意</string>
+
+    <string name="about_title">關於</string>
+    <string name="about_privacy">隱私權</string>
+    <string name="about_privacy_link">看完整的隱私權說明</string>
+    <string name="about_withdraw">收回上傳照片的同意</string>
+    <string name="about_data">資料來源</string>
+    <string name="about_data_text">魚種名稱：iNaturalist（inaturalist.org）。\n體長換算重量的係數：FishBase（fishbase.org），CC BY-NC 4.0，限非商用；沒有安裝係數檔時不顯示重量。\n辨識結果由 AI 產生，可能會認錯，不要拿來判斷能不能吃或有沒有毒。</string>
+    <string name="about_libraries">開源授權</string>
+    <string name="about_source_link">這個 App 的原始碼（MIT）</string>
 </resources>

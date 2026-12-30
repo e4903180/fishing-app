@@ -6,6 +6,14 @@
 - App 新增「北部釣點」畫面，內建 36 個釣點，附能不能釣的規定和來源。
 - `fishbench` 新增 `spots` 和 `tide`。雲端環境連不到 Open-Meteo，真實預報還沒跑過。
 
+## 2026-12-30（發布準備）
+
+- release 建置可以簽章，金鑰從 `keystore.properties` 或 CI secrets 讀取；新增手動的 `release.yml`，不會自動公開任何東西（ADR-010）。
+- target API 升到 36，AGP 升到 8.13.0；用 Licensee 檢查 App 套件的授權。
+- App 圖示、上傳照片前的同意畫面、「關於」頁；內容避開狀態列。
+- 模擬器測試 `android-smoke.yml`：在 Android 8 和 16 上安裝 release 版走一遍，後端是固定回應。
+- 新增隱私權說明、授權清單、Google Play 要求、簽章和實機測試步驟，並改寫 README。README 原本寫魚種名錄來自中研院，實際上程式用的是 iNaturalist，已更正。
+
 ## 2026-12-30
 
 - 檢查 core 的體長和重量計算，修了四個問題：參考卡沿對角線傾斜時沒有擋下（最大誤差 23%）、FL／SL 的係數被拿來乘全長、魚頭和魚尾同一點時 App 選魚種會閃退、Excel 存的 CSV（有 BOM）讀不進來。量測：[2026-12-30-marker-skew](benchmarks/2026-12-30-marker-skew.md)。

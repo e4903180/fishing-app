@@ -37,7 +37,7 @@ jobs:
             bench/build/reports/tests
 
   android:
-    name: Android debug build
+    name: Android debug build + licence check
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -49,9 +49,18 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :androidApp:assembleDebug --console=plain
+      - run: ./gradlew :androidApp:licensee :androidApp:assembleDebug --console=plain
       - uses: actions/upload-artifact@v4
         with:
           name: fishing-app-debug-apk
           path: androidApp/build/outputs/apk/debug/*.apk
+          retention-days: 14
+      - name: List library licences
+        run: |
+          find androidApp/build/reports/licensee -name artifacts.json -path '*elease*' | head -1 | xargs \
+            jq -r '.[] | "\(.groupId):\(.artifactId) \(.version) \([(.spdxLicenses // [])[].identifier] | join(","))"'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: licence-report
+          path: androidApp/build/reports/licensee
           retention-days: 14

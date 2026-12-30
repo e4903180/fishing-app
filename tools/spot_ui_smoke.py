@@ -6,7 +6,7 @@ cached forecast must show danger windows. The cached forecast is synthetic.
 import json, pathlib, re, subprocess, time
 import xml.etree.ElementTree as ET
 
-PKG = "io.github.e4903180.fishingapp"
+PKG = "io.github.e4903180.fishingapp.debug"
 OUT = pathlib.Path("spot-screens")
 OUT.mkdir(exist_ok=True)
 

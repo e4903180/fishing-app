@@ -1,6 +1,7 @@
 package fishapp.android
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
@@ -17,7 +18,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -26,17 +29,21 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import fishapp.core.CatchAnalyzer
@@ -53,6 +60,7 @@ import java.util.Locale
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        useLightSystemBars()
         val analyzer = CatchAnalyzer(regionalSpecies = null, lengthWeight = loadLengthWeight(this))
         setContent {
             MaterialTheme {
@@ -85,6 +93,12 @@ private fun CatchScreen(analyzer: CatchAnalyzer) {
     var preview by remember { mutableStateOf<ImageBitmap?>(null) }
     var pendingCapture by remember { mutableStateOf<Uri?>(null) }
     var state by remember { mutableStateOf<UiState>(UiState.Idle) }
+    var afterConsent by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    /** Runs [action] now, or after the user agrees to the photo upload. */
+    fun withConsent(action: () -> Unit) {
+        if (UploadConsent.isGiven(context)) action() else afterConsent = action
+    }
 
     fun analyze(uri: Uri) {
         preview = context.contentResolver.openInputStream(uri)?.use { stream ->
@@ -111,27 +125,45 @@ private fun CatchScreen(analyzer: CatchAnalyzer) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(::analyze) }
     val take = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) pendingCapture?.let(::analyze) }
 
+    afterConsent?.let { action ->
+        UploadConsentDialog(
+            onAgree = { UploadConsent.give(context); afterConsent = null; action() },
+            onDismiss = { afterConsent = null },
+        )
+    }
+
     Column(
-        Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
+        Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("漁獲辨識", style = MaterialTheme.typography.headlineSmall)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("漁獲辨識", style = MaterialTheme.typography.headlineSmall)
+            TextButton(onClick = { context.startActivity(Intent(context, AboutActivity::class.java)) }) {
+                Text(stringResource(R.string.about_title))
+            }
+        }
         OutlinedTextField(
             value = backendUrl,
             onValueChange = { backendUrl = it },
             label = { Text("後端網址") },
             singleLine = true,
+            // Autocorrect turned "http" into "https" on Android 8.
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri),
             modifier = Modifier.fillMaxWidth(),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(onClick = {
-                val dir = File(context.cacheDir, "captures").apply { mkdirs() }
-                val file = File(dir, "catch-${System.currentTimeMillis()}.jpg")
-                val uri = FileProvider.getUriForFile(context, context.packageName + ".photos", file)
-                pendingCapture = uri
-                take.launch(uri)
+                withConsent {
+                    val dir = File(context.cacheDir, "captures").apply { mkdirs() }
+                    val file = File(dir, "catch-${System.currentTimeMillis()}.jpg")
+                    val uri = FileProvider.getUriForFile(context, context.packageName + ".photos", file)
+                    pendingCapture = uri
+                    take.launch(uri)
+                }
             }) { Text("拍照") }
-            Button(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+            Button(onClick = {
+                withConsent { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+            }) {
                 Text("從相簿選")
             }
         }

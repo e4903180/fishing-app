@@ -55,6 +55,10 @@ jobs:
           name: fishing-app-debug-apk
           path: androidApp/build/outputs/apk/debug/*.apk
           retention-days: 14
+      - name: List library licences
+        run: |
+          find androidApp/build/reports/licensee -name artifacts.json -path '*elease*' | head -1 | xargs \
+            jq -r '.[] | "\(.groupId):\(.artifactId) \(.version) \([(.spdxLicenses // [])[].identifier] | join(","))"'
       - uses: actions/upload-artifact@v4
         with:
           name: licence-report

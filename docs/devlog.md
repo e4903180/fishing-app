@@ -1,5 +1,13 @@
 # Devlog
 
+## 2026-12-30（發布準備）
+
+- release 建置可以簽章，金鑰從 `keystore.properties` 或 CI secrets 讀取；新增手動的 `release.yml`，不會自動公開任何東西（ADR-010）。
+- target API 升到 36，AGP 升到 8.13.0；用 Licensee 檢查 App 套件的授權。
+- App 圖示、上傳照片前的同意畫面、「關於」頁；內容避開狀態列。
+- 模擬器測試 `android-smoke.yml`：在 Android 8 和 16 上安裝 release 版走一遍，後端是固定回應。
+- 新增隱私權說明、授權清單、Google Play 要求、簽章和實機測試步驟，並改寫 README。README 原本寫魚種名錄來自中研院，實際上程式用的是 iNaturalist，已更正。
+
 ## 2026-12-02
 
 - 後端 `backend/`（FastAPI）：ArUco 參考卡偵測、可列印的參考卡、Claude 層（魚種排序、端點、量魚尺讀數）、BioCLIP 2 層。共 12 個測試；Claude 和 BioCLIP 的實際呼叫還沒有用真的金鑰和權重跑過。

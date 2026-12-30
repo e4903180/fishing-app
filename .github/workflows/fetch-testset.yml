@@ -13,12 +13,21 @@ on:
         description: Also compute BioCLIP 2 embeddings
         type: boolean
         default: true
+      reuse_run:
+        description: Run id whose photos and embeddings to reuse (empty = fetch again)
+        default: ""
+      final:
+        description: Score the test split (only after settings are fixed)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   fetch:
+    if: inputs.reuse_run == ''
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -36,7 +45,7 @@ jobs:
           retention-days: 90
 
   embed:
-    if: inputs.embed
+    if: inputs.embed && inputs.reuse_run == ''
     needs: fetch
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -74,3 +83,28 @@ jobs:
           name: embeddings-${{ strategy.job-index }}
           path: out
           retention-days: 90
+
+  analyze:
+    if: ${{ !failure() && !cancelled() && (inputs.embed || inputs.reuse_run != '') }}
+    needs: embed
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: species-study
+          path: testdata/study
+          run-id: ${{ inputs.reuse_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: embeddings-*
+          merge-multiple: true
+          path: emb
+          run-id: ${{ inputs.reuse_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - run: python3 -m pip install --user --break-system-packages numpy
+      - env:
+          FINAL: ${{ inputs.final && '--final' || '' }}
+        run: python3 -u tools/analyze_embeddings.py --data testdata/study --emb emb $FINAL

@@ -6,6 +6,7 @@ so the photo can be downscaled before sending.
 """
 import base64
 import json
+import math
 import os
 from dataclasses import dataclass, field
 
@@ -13,11 +14,16 @@ import cv2
 import numpy as np
 
 from .aruco import Reference
+from .errors import AnalyzeError
 from .species_list import Species
 
 MODEL = os.environ.get("FISHID_CLAUDE_MODEL", "claude-opus-5-5")
 EFFORT = os.environ.get("FISHID_CLAUDE_EFFORT", "medium")
 MAX_EDGE = 1568  # longest edge sent to the API
+# Together under the app's 120 s read timeout, so the app hears about a failure instead of hanging up first.
+TIMEOUT_S = 50.0
+MAX_RETRIES = 1
+COORD_TOLERANCE = 0.02  # how far outside 0..1 a point may be and still count as on the edge
 
 SYSTEM = """You identify fish caught by recreational anglers in northern Taiwan from a single photo.
 Rank the most likely species. Prefer names from the candidate list; you may add a species that is not
@@ -81,7 +87,7 @@ def encode_for_api(image_bgr: np.ndarray) -> tuple[str, str]:
     h, w = image_bgr.shape[:2]
     scale = min(1.0, MAX_EDGE / max(h, w))
     if scale < 1.0:
-        image_bgr = cv2.resize(image_bgr, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+        image_bgr = cv2.resize(image_bgr, (max(1, int(w * scale)), max(1, int(h * scale))), interpolation=cv2.INTER_AREA)
     ok, buf = cv2.imencode(".jpg", image_bgr, [cv2.IMWRITE_JPEG_QUALITY, 90])
     assert ok
     return "image/jpeg", base64.standard_b64encode(buf.tobytes()).decode("ascii")
@@ -114,13 +120,24 @@ def build_request(image_bgr: np.ndarray, candidates: list[Species]) -> dict:
 
 def parse_response(message, width: int, height: int) -> ClaudeResult:
     if message.stop_reason == "refusal":
-        raise RuntimeError("Claude declined this photo")
+        raise AnalyzeError(502, "Claude 拒絕分析這張照片，請換一張")
     if message.stop_reason == "max_tokens":
-        raise RuntimeError("Claude output was cut off (max_tokens)")
+        raise AnalyzeError(502, "Claude 的回答不完整，請再試一次")
+    try:
+        return _parse_answer(message, width, height)
+    except (StopIteration, ValueError, KeyError, TypeError, AttributeError) as e:
+        raise AnalyzeError(502, "Claude 的回答格式不對，請再試一次") from e
+
+
+def _parse_answer(message, width: int, height: int) -> ClaudeResult:
     text = next(b.text for b in message.content if b.type == "text")
     out = json.loads(text)
 
     def px(p):
+        """Pixels, or None if the point is not in normalised coordinates (e.g. Claude answered in pixels).
+        Clamping such a point would give a confident but wrong length (ADR-003: ask, don't guess)."""
+        if not all(-COORD_TOLERANCE <= p[k] <= 1 + COORD_TOLERANCE for k in ("x", "y")):
+            return None
         return min(max(p["x"], 0.0), 1.0) * width, min(max(p["y"], 0.0), 1.0) * height
 
     result = ClaudeResult(
@@ -129,11 +146,14 @@ def parse_response(message, width: int, height: int) -> ClaudeResult:
         model=getattr(message, "model", MODEL),
     )
     if out["fish_visible"]:
-        (sx, sy), (tx, ty) = px(out["snout"]), px(out["tail"])
-        result.endpoints = {"snoutX": sx, "snoutY": sy, "tailX": tx, "tailY": ty}
-    if out["ruler_visible"] and out["ruler_mm_between"] > 0:
-        (ax, ay), (bx, by) = px(out["ruler_a"]), px(out["ruler_b"])
-        result.ruler = Reference("ruler", [ax, ay, bx, by], float(out["ruler_mm_between"]))
+        snout, tail = px(out["snout"]), px(out["tail"])
+        if snout and tail:
+            result.endpoints = {"snoutX": snout[0], "snoutY": snout[1], "tailX": tail[0], "tailY": tail[1]}
+    mm = out["ruler_mm_between"]
+    if out["ruler_visible"] and math.isfinite(mm) and mm > 0:
+        a, b = px(out["ruler_a"]), px(out["ruler_b"])
+        if a and b:
+            result.ruler = Reference("ruler", [*a, *b], float(mm))
     return result
 
 
@@ -143,10 +163,32 @@ class ClaudeLayer:
     def __init__(self, client=None):
         if client is None:
             import anthropic
-            client = anthropic.Anthropic()
+            client = anthropic.Anthropic(timeout=TIMEOUT_S, max_retries=MAX_RETRIES)
         self.client = client
 
     def analyze(self, image_bgr: np.ndarray, candidates: list[Species]) -> ClaudeResult:
         h, w = image_bgr.shape[:2]
-        message = self.client.beta.messages.create(**build_request(image_bgr, candidates))
+        request = build_request(image_bgr, candidates)
+        try:
+            message = self.client.beta.messages.create(**request)
+        except Exception as e:
+            raise _as_analyze_error(e) from e
         return parse_response(message, w, h)
+
+
+def _as_analyze_error(e: Exception) -> Exception:
+    """A message for the user. Anything unexpected is returned unchanged, so it stays a logged 500."""
+    import anthropic
+
+    if isinstance(e, (anthropic.AuthenticationError, anthropic.PermissionDeniedError)) or (
+            isinstance(e, TypeError) and "authentication method" in str(e)):  # the SDK's "no key set" error
+        return AnalyzeError(503, "後端沒有設定有效的 Claude API 金鑰")
+    if isinstance(e, anthropic.RateLimitError):
+        return AnalyzeError(503, "Claude API 用量已達上限，請稍後再試")
+    if isinstance(e, anthropic.APITimeoutError):
+        return AnalyzeError(504, "Claude 太久沒有回應，請再試一次")
+    if isinstance(e, anthropic.APIConnectionError):
+        return AnalyzeError(502, "後端連不上 Claude，請檢查電腦的網路")
+    if isinstance(e, anthropic.APIStatusError):
+        return AnalyzeError(502, f"Claude API 回報錯誤（HTTP {e.status_code}）")
+    return e

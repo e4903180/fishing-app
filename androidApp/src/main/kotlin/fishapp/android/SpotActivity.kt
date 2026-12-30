@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -84,12 +86,15 @@ class SpotActivity : ComponentActivity() {
 private fun SpotApp(store: SpotStore, catalog: SpotCatalog, onExit: () -> Unit) {
     var user by remember { mutableStateOf(store.userSpots()) }
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Kept here, not in SpotList, so coming back from a spot keeps the filter and the scroll position.
+    var area by rememberSaveable { mutableStateOf<String?>(null) }
+    val listState = rememberLazyListState()
     fun update(u: UserSpots) { store.save(u); user = u }
 
     val open = openId?.let { id -> (user.custom + catalog.spots).firstOrNull { it.id == id } }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         if (open == null) {
-            SpotList(store, catalog, user, ::update, onOpen = { openId = it.id }, onExit = onExit)
+            SpotList(store, catalog, user, area, { area = it }, listState, ::update, onOpen = { openId = it.id }, onExit = onExit)
         } else {
             BackHandler { openId = null }
             SpotDetail(
@@ -105,9 +110,9 @@ private fun SpotApp(store: SpotStore, catalog: SpotCatalog, onExit: () -> Unit) 
 @Composable
 private fun SpotList(
     store: SpotStore, catalog: SpotCatalog, user: UserSpots,
+    area: String?, onArea: (String?) -> Unit, listState: LazyListState,
     onChange: (UserSpots) -> Unit, onOpen: (Spot) -> Unit, onExit: () -> Unit,
 ) {
-    var area by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
     val visible = user.visible(catalog)
@@ -121,13 +126,13 @@ private fun SpotList(
         TextButton(onClick = { adding = true }) { Text("新增") }
         TextButton(onClick = { settings = true }) { Text("設定") }
     }
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), state = listState) {
         item {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 areas.chunked(3).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { a ->
-                            FilterChip(selected = filter == a, onClick = { area = if (filter == a) null else a }, label = { Text(a) })
+                            FilterChip(selected = filter == a, onClick = { onArea(if (filter == a) null else a) }, label = { Text(a) })
                         }
                     }
                 }

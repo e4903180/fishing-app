@@ -2,19 +2,18 @@ name: Fetch open test set
 
 # Manual only, no API key. Downloads CC0 / CC BY / CC BY-NC photos of northern-Taiwan angling fish
 # (iNaturalist, uploaded after BioCLIP 2's training snapshot), splits them into tune / test, and
-# optionally saves BioCLIP 2 embeddings. Photos stay in artifacts, never in git.
+# compares recognition settings on saved BioCLIP 2 embeddings. Photos stay in artifacts, never in git.
 on:
   workflow_dispatch:
     inputs:
       per_split:
         description: Photos per species in each of tune and test
         default: "6"
-      embed:
-        description: Also compute BioCLIP 2 embeddings
-        type: boolean
-        default: true
-      reuse_run:
-        description: Run id whose photos and embeddings to reuse (empty = fetch again)
+      photos_run:
+        description: Run id whose photos to reuse (empty = fetch again)
+        default: ""
+      embeddings_run:
+        description: Run id whose embeddings to reuse (empty = compute them; needs photos_run)
         default: ""
       final:
         description: Score the test split (only after settings are fixed)
@@ -27,7 +26,7 @@ permissions:
 
 jobs:
   fetch:
-    if: inputs.reuse_run == ''
+    if: inputs.photos_run == ''
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -45,11 +44,12 @@ jobs:
           retention-days: 90
 
   embed:
-    if: inputs.embed && inputs.reuse_run == ''
+    if: ${{ !failure() && !cancelled() && inputs.embeddings_run == '' }}
     needs: fetch
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
+      fail-fast: false
       matrix:
         part: ["0/6", "1/6", "2/6", "3/6", "4/6", "5/6", "texts"]
     steps:
@@ -59,7 +59,7 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: backend/requirements*.txt
-      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
       - run: pip install -r backend/requirements-ml.txt
       - uses: actions/cache@v4
         with:
@@ -69,6 +69,8 @@ jobs:
         with:
           name: species-study
           path: testdata/study
+          run-id: ${{ inputs.photos_run || github.run_id }}
+          github-token: ${{ github.token }}
       - env:
           PART: ${{ matrix.part }}
         run: |
@@ -85,7 +87,7 @@ jobs:
           retention-days: 90
 
   analyze:
-    if: ${{ !failure() && !cancelled() && (inputs.embed || inputs.reuse_run != '') }}
+    if: ${{ !failure() && !cancelled() }}
     needs: embed
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -95,14 +97,14 @@ jobs:
         with:
           name: species-study
           path: testdata/study
-          run-id: ${{ inputs.reuse_run || github.run_id }}
+          run-id: ${{ inputs.photos_run || github.run_id }}
           github-token: ${{ github.token }}
       - uses: actions/download-artifact@v4
         with:
           pattern: embeddings-*
           merge-multiple: true
           path: emb
-          run-id: ${{ inputs.reuse_run || github.run_id }}
+          run-id: ${{ inputs.embeddings_run || github.run_id }}
           github-token: ${{ github.token }}
       - run: python3 -m pip install --user --break-system-packages numpy
       - env:

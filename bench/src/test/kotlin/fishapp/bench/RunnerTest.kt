@@ -52,6 +52,22 @@ class RunnerTest {
         assertTrue(readRun(out).predictions.single { it.photo == "p2.jpg" }.error!!.contains("boom"))
     }
 
+    @Test fun resumeRetriesFailedAndCutOffPhotos() {
+        val out = File(dir, "c.jsonl")
+        Runner(Counting(failOn = "p2.jpg"), analyzer, config) {}.run(photos, out)
+        out.writeText(out.readText().trimEnd().dropLast(20)) // crash while writing p3
+        val again = Counting()
+        assertEquals(2, Runner(again, analyzer, config) {}.run(photos, out))
+        assertEquals(0, readRun(out).predictions.count { it.error != null })
+        assertEquals(3, readRun(out).predictions.size)
+    }
+
+    @Test fun truthFromExcelHasABom() {
+        val f = File(dir, "bom.csv").apply { writeText("\uFEFFphoto,species,length_mm,weight_g\np1.jpg,A a,,\n") }
+        assertEquals("A a", readTruth(f).single().species)
+        assertFailsWith<IllegalArgumentException> { readTruth(File(dir, "empty.csv").apply { writeText("") }) }
+    }
+
     @Test fun refusesToMixConfigs() {
         val out = File(dir, "m.jsonl")
         Runner(Counting(), analyzer, config) {}.run(photos, out, limit = 1)

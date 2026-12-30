@@ -7,7 +7,14 @@ import kotlinx.serialization.Serializable
 data class Candidate(val scientificName: String, val score: Double)
 
 @Serializable
-data class FusedCandidate(val scientificName: String, val score: Double, val votes: Int)
+data class FusedCandidate(
+    val scientificName: String,
+    /** Rank-fusion score. Only good for ordering: it does not say how sure the recognisers are. */
+    val score: Double,
+    val votes: Int,
+    /** Weighted mean of the recognisers' own scores (0..1); a recogniser that did not list it counts as 0. */
+    val confidence: Double = 0.0,
+)
 
 object SpeciesRanking {
     /** Standard reciprocal-rank-fusion constant. */
@@ -26,7 +33,9 @@ object SpeciesRanking {
         val allowedNorm = allowed?.map(::normalize)?.toSet()
         val score = mutableMapOf<String, Double>()
         val votes = mutableMapOf<String, Int>()
+        val confidence = mutableMapOf<String, Double>()
         val display = mutableMapOf<String, String>()
+        val totalWeight = rankings.keys.sumOf { weights[it] ?: 1.0 }
         for ((source, list) in rankings) {
             val w = weights[source] ?: 1.0
             list.sortedByDescending { it.score }
@@ -37,10 +46,11 @@ object SpeciesRanking {
                     display.getOrPut(key) { c.scientificName.trim() }
                     score[key] = (score[key] ?: 0.0) + w / (RRF_K + rank + 1)
                     votes[key] = (votes[key] ?: 0) + 1
+                    if (totalWeight > 0) confidence[key] = (confidence[key] ?: 0.0) + w * c.score / totalWeight
                 }
         }
         return score.entries
-            .map { FusedCandidate(display.getValue(it.key), it.value, votes.getValue(it.key)) }
+            .map { FusedCandidate(display.getValue(it.key), it.value, votes.getValue(it.key), confidence[it.key] ?: 0.0) }
             .sortedWith(compareByDescending<FusedCandidate> { it.score }.thenBy { it.scientificName })
     }
 
@@ -54,15 +64,17 @@ sealed interface SpeciesDecision {
     data object Unknown : SpeciesDecision
 
     companion object {
+        /** Measured on open photos; see docs/benchmarks/. */
+        const val DEFAULT_MIN_CONFIDENCE = 0.8
+
         /**
-         * Confident only if the top candidate leads the runner-up by [minLeadRatio].
-         * Otherwise the user picks from the top [maxOptions].
+         * Confident only if the recognisers' own confidence in the top candidate reaches [minConfidence].
+         * Otherwise the user picks from the top [maxOptions]. Rank-fusion scores cannot be used here:
+         * first and second place always differ by about 1.6 %, however sure the recogniser is.
          */
-        fun from(fused: List<FusedCandidate>, minLeadRatio: Double = 1.3, maxOptions: Int = 3): SpeciesDecision {
+        fun from(fused: List<FusedCandidate>, minConfidence: Double = DEFAULT_MIN_CONFIDENCE, maxOptions: Int = 3): SpeciesDecision {
             if (fused.isEmpty()) return Unknown
-            if (fused.size == 1) return Confident(fused[0].scientificName)
-            val lead = fused[0].score / fused[1].score
-            return if (lead >= minLeadRatio) Confident(fused[0].scientificName)
+            return if (fused[0].confidence >= minConfidence) Confident(fused[0].scientificName)
             else Ambiguous(fused.take(maxOptions).map { it.scientificName })
         }
     }

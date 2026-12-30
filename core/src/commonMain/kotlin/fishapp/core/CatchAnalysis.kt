@@ -30,11 +30,11 @@ data class CatchResult(
 /** Settings that change results. The bench prints them as the report's Config line. */
 data class AnalysisConfig(
     val sourceWeights: Map<String, Double> = emptyMap(),
-    val minLeadRatio: Double = 1.3,
+    val minConfidence: Double = SpeciesDecision.DEFAULT_MIN_CONFIDENCE,
     val maxOptions: Int = 3,
 ) {
     fun describe(): String =
-        "weights={${sourceWeights.entries.sortedBy { it.key }.joinToString { "${it.key}=${it.value}" }}} minLeadRatio=$minLeadRatio maxOptions=$maxOptions " +
+        "weights={${sourceWeights.entries.sortedBy { it.key }.joinToString { "${it.key}=${it.value}" }}} minConfidence=$minConfidence maxOptions=$maxOptions " +
             "markerMinSidePx=${ReferenceScale.MIN_MARKER_SIDE_PX} markerMaxSideRatio=${ReferenceScale.MAX_SIDE_RATIO} markerSkew=sides+diagonals"
 }
 
@@ -46,7 +46,7 @@ class CatchAnalyzer(
 ) {
     fun analyze(response: AnalyzeResponse): CatchResult {
         val fused = SpeciesRanking.fuse(response.rankings, regionalSpecies, config.sourceWeights)
-        val decision = SpeciesDecision.from(fused, config.minLeadRatio, config.maxOptions)
+        val decision = SpeciesDecision.from(fused, config.minConfidence, config.maxOptions)
         val length = lengthOf(response)
         val top = (decision as? SpeciesDecision.Confident)?.species
         val weight = if (length is LengthResult.Measured && top != null) {

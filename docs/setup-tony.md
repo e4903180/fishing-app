@@ -2,7 +2,9 @@
 
 有些事情我（Claude）沒辦法代勞，例如帳號、金鑰和實體操作。依照順序做就可以，每一步做完跟我說一聲。
 
-## 1. Anthropic API 金鑰（辨識一定要有）
+## 1. Anthropic API 金鑰（量體長需要；只認魚種不用）
+
+只認魚種可以不用金鑰：後端設 `FISHID_LAYERS=bioclip` 就是免費版。量體長時要找魚頭和魚尾，目前還是靠 Claude，所以需要金鑰。
 
 1. 到 https://platform.claude.com 登入，進入 **API Keys**，按 **Create Key**。
 2. 建議在 **Billing** 先設定每月花費上限，例如 US$20。
@@ -13,10 +15,10 @@
 
 成本估算：每張照片大約 US$0.04（使用 `claude-opus-5-5`，effort 設 medium）。60 張開源照片跑一次大約 US$2 到 3。
 
-## 2. 第一次量測（開源照片，只測魚種）
+## 2. 量測（不用你動手）
 
-設好第 1 步的 secret 之後：repo 的 **Actions → Benchmark (open photos) → Run workflow**，用預設值就可以（20 種魚，每種 3 張）。
-跑完後，結果會出現在那次執行的 Summary 頁面，跟我說一聲，我會把結果整理成 `docs/benchmarks/` 的報告。
+免費版（只用 BioCLIP 2）已經量過，結果在 [benchmarks/2026-12-30-bioclip-species.md](benchmarks/2026-12-30-bioclip-species.md)。
+設好第 1 步的 secret 之後跟我說一聲，我再量加上 Claude 會好多少：**Actions → Benchmark (open photos)**，`layers` 填 `bioclip,claude`，`photos_run` 填 `52693229532`，用 `limit` 控制張數和花費。
 
 ## 3. 印參考卡
 

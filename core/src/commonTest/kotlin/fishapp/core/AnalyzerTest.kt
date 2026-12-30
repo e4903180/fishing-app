@@ -39,7 +39,7 @@ class AnalyzerTest {
     @Test fun choosingASpeciesRecomputesWeight() {
         val r = analyzer.analyze(
             AnalyzeResponse(
-                rankings = mapOf("x" to listOf(Candidate("B b", 1.0), Candidate("A a", 0.9)), "y" to listOf(Candidate("A a", 1.0), Candidate("B b", 0.9))),
+                rankings = mapOf("x" to listOf(Candidate("B b", 0.6), Candidate("A a", 0.4))),
                 fishEndpoints = Endpoints(0.0, 0.0, 1200.0, 0.0),
                 reference = DetectedReference("aruco", listOf(100.0, 100.0, 300.0, 100.0, 300.0, 300.0, 100.0, 300.0), 50.0),
             ),

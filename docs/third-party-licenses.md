@@ -39,6 +39,7 @@ CI 只允許 Apache-2.0、MIT、BSD。新增其他授權（包括 AGPL）的套�
 | OpenCV（opencv-python-headless） | Apache-2.0 | 安裝檔內含 FFmpeg（LGPL-2.1）。要發布打包好的後端映像檔時，附上它的授權 |
 | Pillow | MIT-CMU | |
 | BioCLIP 2 權重 | MIT（[模型頁](https://huggingface.co/imageomics/bioclip-2)） | 選用的層；作者希望引用論文 |
+| 北部魚種分類資料 `backend/fishid/data/` | 由 iNaturalist 照片算出，多數為 CC BY-NC，**限非商用**（[說明](../backend/fishid/data/README.md)） | 只在後端使用，不在 App 裡 |
 | Claude API | Anthropic 商業條款 | 付費服務，可以商用 |
 
 不使用：Ultralytics YOLO（AGPL）。Fishial（MIT）在研究報告裡評估過，程式目前沒有用到。

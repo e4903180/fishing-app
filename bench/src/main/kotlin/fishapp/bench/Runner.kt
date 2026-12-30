@@ -4,8 +4,12 @@ import fishapp.core.CatchAnalyzer
 import fishapp.core.LengthResult
 import fishapp.core.api.AnalyzeResponse
 import fishapp.core.eval.Prediction
+import fishapp.core.species.SpeciesDecision
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 val PHOTO_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp")
 
@@ -47,6 +51,7 @@ class Runner(
         return todo.size
     }
 
+    /** Photos already answered. A half-written last line and failed photos are dropped so they run again. */
     private fun readExisting(out: File): Set<String> {
         val lines = out.readLines().filter { it.isNotBlank() }
         require(lines.isNotEmpty()) { "${out.path} is empty; delete it to start over" }
@@ -54,7 +59,21 @@ class Runner(
         require(existing == config) {
             "${out.path} was made with a different config; use a new output file.\n  file: $existing\n  now:  $config"
         }
-        return lines.drop(1).map { json.decodeFromString(ResultLine.serializer(), it).prediction.photo }.toSet()
+        val body = lines.drop(1)
+        val parsed = body.mapIndexedNotNull { i, line ->
+            try {
+                line to json.decodeFromString(ResultLine.serializer(), line).prediction
+            } catch (e: SerializationException) {
+                if (i == body.lastIndex) null else throw e // only the last line can be cut off by a crash
+            }
+        }
+        val keep = parsed.filter { it.second.error == null }
+        if (keep.size < body.size) {
+            val tmp = File(out.path + ".tmp")
+            tmp.writeText((listOf(lines.first()) + keep.map { it.first }).joinToString("\n", postfix = "\n"))
+            Files.move(tmp.toPath(), out.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+        return keep.map { it.second.photo }.toSet()
     }
 
     private fun toPrediction(photo: String, raw: AnalyzeResponse, latencyMs: Long): Prediction {
@@ -65,6 +84,7 @@ class Runner(
             lengthMm = (r.length as? LengthResult.Measured)?.mm,
             weightG = r.weightGrams,
             latencyMs = latencyMs,
+            confident = r.species is SpeciesDecision.Confident,
         )
     }
 }

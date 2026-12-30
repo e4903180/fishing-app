@@ -1,5 +1,9 @@
 # Devlog
 
+## 2026-12-30
+
+- 檢查 core 的體長和重量計算，修了四個問題：參考卡沿對角線傾斜時沒有擋下（最大誤差 23%）、FL／SL 的係數被拿來乘全長、魚頭和魚尾同一點時 App 選魚種會閃退、Excel 存的 CSV（有 BOM）讀不進來。量測：[2026-12-30-marker-skew](benchmarks/2026-12-30-marker-skew.md)。
+
 ## 2026-12-02
 
 - 後端 `backend/`（FastAPI）：ArUco 參考卡偵測、可列印的參考卡、Claude 層（魚種排序、端點、量魚尺讀數）、BioCLIP 2 層。共 12 個測試；Claude 和 BioCLIP 的實際呼叫還沒有用真的金鑰和權重跑過。

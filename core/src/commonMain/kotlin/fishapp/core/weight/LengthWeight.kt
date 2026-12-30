@@ -25,6 +25,14 @@ data class LengthWeightParams(
         require(lengthCm > 0.0) { "lengthCm must be positive" }
         return a * lengthCm.pow(b)
     }
+
+    /**
+     * Weight for a measured total length (snout to tail tip, what the app measures).
+     * Null when the coefficients were fitted on fork or standard length: feeding them a total
+     * length overestimates the weight, and there is no per-species conversion to TL yet.
+     */
+    fun weightGramsFromTotalLength(totalLengthMm: Double): Double? =
+        if (lengthType == LengthType.TL) weightGrams(totalLengthMm / 10.0) else null
 }
 
 class LengthWeightTable(private val bySpecies: Map<String, LengthWeightParams>) {
@@ -37,7 +45,7 @@ class LengthWeightTable(private val bySpecies: Map<String, LengthWeightParams>) 
          * Blank lines and lines starting with `#` are ignored.
          */
         fun parseCsv(text: String): LengthWeightTable {
-            val rows = text.lineSequence()
+            val rows = text.removePrefix("\uFEFF").lineSequence() // Excel writes a BOM
                 .map { it.trim() }
                 .filter { it.isNotEmpty() && !it.startsWith("#") }
                 .toList()

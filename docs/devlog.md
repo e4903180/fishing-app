@@ -1,5 +1,11 @@
 # Devlog
 
+## 2026-12-30（釣點分析）
+
+- 新增 `core` 的 `spot` 套件：Open-Meteo 解析、潮汐轉折點、氣象署潮汐表接口、海況分級、釣點清單。
+- App 新增「北部釣點」畫面，內建 36 個釣點，附能不能釣的規定和來源。
+- `fishbench` 新增 `spots` 和 `tide`。雲端環境連不到 Open-Meteo，真實預報還沒跑過。
+
 ## 2026-12-30（發布準備）
 
 - release 建置可以簽章，金鑰從 `keystore.properties` 或 CI secrets 讀取；新增手動的 `release.yml`，不會自動公開任何東西（ADR-010）。

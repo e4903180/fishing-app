@@ -26,6 +26,10 @@
             android:label="@string/about_title"
             android:parentActivityName=".MainActivity" />
 
+        <activity
+            android:name=".SpotActivity"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.photos"

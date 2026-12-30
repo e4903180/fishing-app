@@ -11,9 +11,13 @@ private const val USAGE = """fishbench: run the catch-analysis pipeline over a f
   fishbench run --photos DIR --out results.jsonl (--backend URL | --fixture FILE)
                 [--species-list FILE] [--length-weight FILE] [--limit N]
   fishbench report --truth truth.csv --results results.jsonl [--baseline old.jsonl] [--out report.md]
+  fishbench spots --spots spots.json [--out results.jsonl]
+  fishbench tide --truth tide.csv [--out report.md]
 
 run      appends one JSON line per photo and skips photos already in --out, so it can resume.
-report   prints a Config line first, then metrics against the targets, and a verdict vs --baseline."""
+report   prints a Config line first, then metrics against the targets, and a verdict vs --baseline.
+spots    fetches the live forecast for every fishing spot and prints today's sea-condition windows.
+tide     compares the model tide with official tide-table times (district,lat,lon,time,kind,height_m)."""
 
 fun main(args: Array<String>) {
     if (args.isEmpty() || args[0] in setOf("-h", "--help")) { println(USAGE); return }
@@ -22,6 +26,8 @@ fun main(args: Array<String>) {
         when (args[0]) {
             "run" -> run(opts)
             "report" -> report(opts)
+            "spots" -> spots(opts)
+            "tide" -> tide(opts)
             else -> fail("unknown command ${args[0]}")
         }
     } catch (e: IllegalArgumentException) {
@@ -68,7 +74,7 @@ private fun parseOpts(rest: List<String>): Map<String, String> {
     return m
 }
 
-private fun Map<String, String>.req(k: String) = this[k] ?: throw IllegalArgumentException("missing --$k")
+internal fun Map<String, String>.req(k: String) = this[k] ?: throw IllegalArgumentException("missing --$k")
 
 private fun fail(msg: String): Nothing {
     System.err.println("error: $msg\n\n$USAGE")

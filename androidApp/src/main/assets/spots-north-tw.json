@@ -1,0 +1,856 @@
+{
+ "version": "north-tw-2026-12-30",
+ "sources": {
+  "oca": {
+   "title": "海洋保育署 全臺開放釣點（截至 115-01-29）",
+   "url": "https://www.oca.gov.tw/ch/home.jsp?id=676&parentpath=0%2C296%2C370%2C674&mcustomize=ocamaritime_view.jsp&dataserno=202602060001",
+   "checkedOn": "2026-12-30"
+  },
+  "ntpc-harbor": {
+   "title": "新北市 12 處漁港開放垂釣區（新北府農漁字第11035975331號）",
+   "url": "https://fishery.ntpc.gov.tw/cht/index.php?code=list&ids=159",
+   "checkedOn": "2026-12-30"
+  },
+  "ne-danger": {
+   "title": "東北角及宜蘭海岸 危險區域限制事項（觀東管字第11303007152號）",
+   "url": "https://admin.taiwan.net.tw/fapi/AttFile?type=AttFile&id=19352",
+   "checkedOn": "2026-12-30"
+  },
+  "n-danger": {
+   "title": "北海岸及觀音山 危險區域限制事項（北觀管字第11503000152號）",
+   "url": "https://gazette.nat.gov.tw/EG_FileManager/eguploadpub/eg032022/ch06/type1/gov50/num12/Eg.pdf",
+   "checkedOn": "2026-12-30"
+  },
+  "yehliu-reserve": {
+   "title": "新北市 野柳保育區禁止採捕與垂釣（112-06-30）",
+   "url": "https://www.ntpc.gov.tw/ch/home.jsp?id=e8ca970cde5c00e1&dataserno=eec63715cd8c0665be0ab2e8013407ca",
+   "checkedOn": "2026-12-30"
+  },
+  "chaojing": {
+   "title": "基隆市 望海巷潮境海灣保育區（113-04-01 生效）",
+   "url": "https://www.klcg.gov.tw/tw/economy/2627-278188.html",
+   "checkedOn": "2026-12-30"
+  },
+  "dude-keelung": {
+   "title": "DudeFishinG 基隆市整理（二手資料）",
+   "url": "https://dudefishing.com/region/%E5%9F%BA%E9%9A%86%E5%B8%82",
+   "checkedOn": "2026-12-30"
+  },
+  "dude-port": {
+   "title": "DudeFishinG 港區垂釣預約整理（二手資料）",
+   "url": "https://dudefishing.com/rules/port-reservation",
+   "checkedOn": "2026-12-30"
+  },
+  "dude-ntpc": {
+   "title": "DudeFishinG 新北市整理（二手資料）",
+   "url": "https://dudefishing.com/rules/%E6%96%B0%E5%8C%97%E5%B8%82",
+   "checkedOn": "2026-12-30"
+  },
+  "dude-taoyuan": {
+   "title": "DudeFishinG 桃園市整理（二手資料）",
+   "url": "https://dudefishing.com/rules/%E6%A1%83%E5%9C%92%E5%B8%82",
+   "checkedOn": "2026-12-30"
+  },
+  "dude-yilan": {
+   "title": "DudeFishinG 宜蘭縣整理（二手資料）",
+   "url": "https://dudefishing.com/region/%E5%AE%9C%E8%98%AD%E7%B8%A3",
+   "checkedOn": "2026-12-30"
+  },
+  "f-girella": {
+   "title": "DudeFishinG 冬天釣黑毛",
+   "url": "https://dudefishing.com/method/winter-blackfish",
+   "checkedOn": "2026-12-30"
+  },
+  "f-kyphosus": {
+   "title": "Yahoo 新聞 秋冬東北角白毛",
+   "url": "https://tw.news.yahoo.com/%E7%A7%8B%E5%86%AC%E6%9D%B1%E5%8C%97%E8%A7%92%E6%B5%B7%E5%B2%B8%E9%87%A3%E5%AE%A2%E9%A6%96%E9%81%B8-%E7%99%BD%E6%AF%9B-%E8%82%89%E8%B3%AAq%E5%BD%88%E6%9C%89%E5%8B%81-035530514.html",
+   "checkedOn": "2026-12-30"
+  },
+  "f-bream": {
+   "title": "DudeFishinG 黑棘鯛紀錄",
+   "url": "https://dudefishing.com/fish/%E9%BB%91%E6%A3%98%E9%AF%9B",
+   "checkedOn": "2026-12-30"
+  },
+  "f-hairtail": {
+   "title": "DudeFishinG 白帶魚紀錄",
+   "url": "https://dudefishing.com/fish/%E7%99%BD%E5%B8%B6%E9%AD%9A",
+   "checkedOn": "2026-12-30"
+  },
+  "f-squid": {
+   "title": "新北市政府 東北角釣軟絲（111-10-21）",
+   "url": "https://www.ntpc.gov.tw/ch/home.jsp?id=28&dataserno=202210210034",
+   "checkedOn": "2026-12-30"
+  },
+  "f-ntpc": {
+   "title": "DudeFishinG 新北市紀錄",
+   "url": "https://dudefishing.com/region/%E6%96%B0%E5%8C%97%E5%B8%82",
+   "checkedOn": "2026-12-30"
+  }
+ },
+ "spots": [
+  {
+   "id": "yongan",
+   "name": "永安漁港",
+   "district": "桃園市新屋區",
+   "area": "桃園",
+   "kind": "HARBOR",
+   "lat": 24.989,
+   "lon": 121.013,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "南岸觀海橋以西的公告區段。颱風警報或大風浪時暫停。",
+    "source": "dude-taoyuan"
+   },
+   "terrain": "漁港防波堤與碼頭"
+  },
+  {
+   "id": "zhuwei",
+   "name": "竹圍漁港",
+   "district": "桃園市大園區",
+   "area": "桃園",
+   "kind": "HARBOR",
+   "lat": 25.117,
+   "lon": 121.244,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "南防波堤的公告區段。曾因施工關閉，去之前先看市府公告。",
+    "source": "dude-taoyuan"
+   },
+   "terrain": "漁港防波堤與碼頭"
+  },
+  {
+   "id": "tamsui2",
+   "name": "淡水第二漁港",
+   "district": "新北市淡水區",
+   "area": "北海岸",
+   "kind": "ESTUARY",
+   "lat": 25.183,
+   "lon": 121.411,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "只能在公告附圖的岸段、照箭頭方向釣。颱風警報、長浪警戒，或風力 8 級且浪高 6 公尺以上時暫停開放。",
+    "source": "ntpc-harbor"
+   },
+   "terrain": "淡水河出海口旁的漁港"
+  },
+  {
+   "id": "liukuaicuo",
+   "name": "六塊厝漁港",
+   "district": "新北市淡水區",
+   "area": "北海岸",
+   "kind": "HARBOR",
+   "lat": 25.207,
+   "lon": 121.411,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "只能在公告附圖的岸段、照箭頭方向釣。颱風警報、長浪警戒，或風力 8 級且浪高 6 公尺以上時暫停開放。",
+    "source": "ntpc-harbor"
+   },
+   "terrain": "漁港防波堤與碼頭"
+  },
+  {
+   "id": "houcuo",
+   "name": "後厝漁港",
+   "district": "新北市三芝區",
+   "area": "北海岸",
+   "kind": "HARBOR",
+   "lat": 25.249,
+   "lon": 121.466,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "只能在公告附圖的岸段、照箭頭方向釣。颱風警報、長浪警戒，或風力 8 級且浪高 6 公尺以上時暫停開放。",
+    "source": "ntpc-harbor"
+   },
+   "terrain": "漁港防波堤與碼頭"
+  },
+  {
+   "id": "linshanbi",
+   "name": "麟山鼻漁港",
+   "district": "新北市石門區",
+   "area": "北海岸",
+   "kind": "HARBOR",
+   "lat": 25.285,
+   "lon": 121.508,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "只能在公告附圖的岸段、照箭頭方向釣。颱風警報、長浪警戒，或風力 8 級且浪高 6 公尺以上時暫停開放。",
+    "source": "ntpc-harbor"
+   },
+   "terrain": "漁港防波堤與碼頭"
+  },
+  {
+   "id": "linshanbi-cape",
+   "name": "麟山鼻岬角石滬區",
+   "district": "新北市石門區",
+   "area": "北海岸",
+   "kind": "ROCK",
+   "lat": 25.288,
+   "lon": 121.51,
+   "access": {
+    "status": "UNKNOWN",
+    "note": ""
+   },
+   "terrain": "岩岸礁石",
+   "dangerZone": {
+    "name": "麟山鼻岬角石滬區一帶釣場",
+    "rule": "NORTH",
+    "source": "n-danger"
+   }
+  },
+  {
+   "id": "fuguei",
+   "name": "富貴角",
+   "district": "新北市石門區",
+   "area": "北海岸",
+   "kind": "ROCK",
+   "lat": 25.298,
+   "lon": 121.536,
+   "access": {
+    "status": "UNKNOWN",
+    "note": "旁邊的富基漁港沒有公告開放垂釣。"
+   },
+   "terrain": "岩岸礁石",
+   "dangerZone": {
+    "name": "富貴角與老梅溪口",
+    "rule": "NORTH",
+    "source": "n-danger"
+   }
+  },
+  {
+   "id": "caoli",
+   "name": "草里漁港",
+   "district": "新北市石門區",
+   "area": "北海岸",
+   "kind": "HARBOR",
+   "lat": 25.288,
+   "lon": 121.583,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "只能在公告附圖的岸段、照箭頭方向釣。颱風警報、長浪警戒，或風力 8 級且浪高 6 公尺以上時暫停開放。",
+    "source": "ntpc-harbor"
+   },
+   "terrain": "漁港防波堤與碼頭"
+  },
+  {
+   "id": "shuiwei",
+   "name": "水尾漁港",
+   "district": "新北市金山區",
+   "area": "北海岸",
+   "kind": "HARBOR",
+   "lat": 25.226,
+   "lon": 121.65,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "只能在公告附圖的岸段、照箭頭方向釣。颱風警報、長浪警戒，或風力 8 級且浪高 6 公尺以上時暫停開放。港口左側的一線天礁石區是公告危險區域。",
+    "source": "ntpc-harbor"
+   },
+   "terrain": "漁港防波堤與碼頭"
+  },
+  {
+   "id": "yehliu",
+   "name": "野柳漁港",
+   "district": "新北市萬里區",
+   "area": "北海岸",
+   "kind": "HARBOR",
+   "lat": 25.205,
+   "lon": 121.688,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "只能在公告附圖的岸段、照箭頭方向釣。颱風警報、長浪警戒，或風力 8 級且浪高 6 公尺以上時暫停開放。旁邊的野柳保育區禁止釣魚，不要越界。",
+    "source": "ntpc-harbor"
+   },
+   "terrain": "漁港防波堤與碼頭"
+  },
+  {
+   "id": "yehliu-reserve",
+   "name": "野柳保育區",
+   "district": "新北市萬里區",
+   "area": "北海岸",
+   "kind": "ROCK",
+   "lat": 25.21,
+   "lon": 121.695,
+   "access": {
+    "status": "PROHIBITED",
+    "note": "保育區內禁止採捕，也禁止垂釣。曾有人在岸邊釣魚被罰 3 萬元。",
+    "source": "yehliu-reserve"
+   },
+   "terrain": "岩岸礁石",
+   "dangerZone": {
+    "name": "野柳地質公園礁石區",
+    "rule": "NORTH",
+    "source": "n-danger"
+   }
+  },
+  {
+   "id": "guihou",
+   "name": "龜吼日出亭",
+   "district": "新北市萬里區",
+   "area": "北海岸",
+   "kind": "ROCK",
+   "lat": 25.198,
+   "lon": 121.692,
+   "access": {
+    "status": "LISTED",
+    "note": "龜吼漁港本身沒有公告開放垂釣。",
+    "source": "oca"
+   },
+   "terrain": "岩岸礁石"
+  },
+  {
+   "id": "dawulun",
+   "name": "大武崙漁港",
+   "district": "基隆市安樂區",
+   "area": "基隆",
+   "kind": "HARBOR",
+   "lat": 25.16,
+   "lon": 121.709,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "只開放防波堤的公告區段，範圍以現場標示為準。颱風警報時關閉。",
+    "source": "oca"
+   },
+   "terrain": "漁港防波堤與碼頭"
+  },
+  {
+   "id": "waimushan",
+   "name": "外木山漁港",
+   "district": "基隆市中山區",
+   "area": "基隆",
+   "kind": "HARBOR",
+   "lat": 25.16,
+   "lon": 121.731,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "只開放防波堤的公告區段，範圍以現場標示為準。颱風警報時關閉。",
+    "source": "oca"
+   },
+   "terrain": "漁港防波堤與碼頭"
+  },
+  {
+   "id": "keelung-east",
+   "name": "基隆港東岸防波堤",
+   "district": "基隆市中正區",
+   "area": "基隆",
+   "kind": "HARBOR",
+   "lat": 25.16,
+   "lon": 121.76,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "要先在港務公司系統預約，東岸防波堤還要申請當次通行證。海象不佳時不開放。",
+    "source": "dude-port"
+   },
+   "terrain": "商港外堤"
+  },
+  {
+   "id": "zhengbin",
+   "name": "正濱漁港",
+   "district": "基隆市中正區",
+   "area": "基隆",
+   "kind": "HARBOR",
+   "lat": 25.152,
+   "lon": 121.769,
+   "access": {
+    "status": "NOT_DESIGNATED",
+    "note": "",
+    "source": "dude-keelung"
+   },
+   "terrain": "漁港防波堤與碼頭"
+  },
+  {
+   "id": "badouzi",
+   "name": "八斗子漁港",
+   "district": "基隆市中正區",
+   "area": "基隆",
+   "kind": "HARBOR",
+   "lat": 25.145,
+   "lon": 121.792,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "只開放三段指定平台，不能拋向主航道。",
+    "source": "dude-keelung"
+   },
+   "terrain": "漁港防波堤與碼頭"
+  },
+  {
+   "id": "changtanli",
+   "name": "長潭里漁港",
+   "district": "基隆市中正區",
+   "area": "基隆",
+   "kind": "HARBOR",
+   "lat": 25.141,
+   "lon": 121.8,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "只開放防波堤的公告區段，範圍以現場標示為準。颱風警報時關閉。旁邊的潮境保育區核心區禁止釣魚。",
+    "source": "oca"
+   },
+   "terrain": "漁港防波堤與碼頭"
+  },
+  {
+   "id": "chaojing",
+   "name": "潮境海灣保育區",
+   "district": "基隆市中正區",
+   "area": "基隆",
+   "kind": "ROCK",
+   "lat": 25.144,
+   "lon": 121.806,
+   "access": {
+    "status": "PROHIBITED",
+    "note": "核心區沒有市府許可不能採捕，包括沿岸垂釣。可罰 3 萬到 15 萬元。",
+    "source": "chaojing"
+   },
+   "terrain": "岩岸礁石"
+  },
+  {
+   "id": "wanghaixiang",
+   "name": "望海巷漁港",
+   "district": "基隆市中正區",
+   "area": "基隆",
+   "kind": "HARBOR",
+   "lat": 25.135,
+   "lon": 121.803,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "只開放防波堤的公告區段，範圍以現場標示為準。颱風警報時關閉。旁邊的潮境保育區核心區禁止釣魚。",
+    "source": "oca"
+   },
+   "terrain": "漁港防波堤與碼頭"
+  },
+  {
+   "id": "shenao",
+   "name": "深澳漁港",
+   "district": "新北市瑞芳區",
+   "area": "東北角",
+   "kind": "HARBOR",
+   "lat": 25.13,
+   "lon": 121.818,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "只能在公告附圖的岸段、照箭頭方向釣。颱風警報、長浪警戒，或風力 8 級且浪高 6 公尺以上時暫停開放。",
+    "source": "ntpc-harbor"
+   },
+   "terrain": "漁港防波堤與碼頭"
+  },
+  {
+   "id": "shuinandong",
+   "name": "水湳洞漁港",
+   "district": "新北市瑞芳區",
+   "area": "東北角",
+   "kind": "HARBOR",
+   "lat": 25.122,
+   "lon": 121.862,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "只能在公告附圖的岸段、照箭頭方向釣。颱風警報、長浪警戒，或風力 8 級且浪高 6 公尺以上時暫停開放。",
+    "source": "ntpc-harbor"
+   },
+   "terrain": "漁港防波堤與碼頭"
+  },
+  {
+   "id": "nanya",
+   "name": "南雅奇岩",
+   "district": "新北市瑞芳區",
+   "area": "東北角",
+   "kind": "ROCK",
+   "lat": 25.121,
+   "lon": 121.888,
+   "access": {
+    "status": "UNKNOWN",
+    "note": "南雅漁港沒有公告開放垂釣。"
+   },
+   "terrain": "岩岸礁石",
+   "dangerZone": {
+    "name": "南雅奇岩區、南雅停車場下方礁岩",
+    "rule": "NORTHEAST",
+    "source": "ne-danger"
+   }
+  },
+  {
+   "id": "bitou",
+   "name": "鼻頭角",
+   "district": "新北市瑞芳區",
+   "area": "東北角",
+   "kind": "ROCK",
+   "lat": 25.128,
+   "lon": 121.923,
+   "access": {
+    "status": "UNKNOWN",
+    "note": "鼻頭漁港沒有公告開放垂釣。"
+   },
+   "terrain": "岩岸礁石",
+   "dangerZone": {
+    "name": "鼻頭外礁、鼻頭西側停車場下方礁岩",
+    "rule": "NORTHEAST",
+    "source": "ne-danger"
+   }
+  },
+  {
+   "id": "longdong",
+   "name": "龍洞",
+   "district": "新北市貢寮區",
+   "area": "東北角",
+   "kind": "ROCK",
+   "lat": 25.112,
+   "lon": 121.922,
+   "access": {
+    "status": "UNKNOWN",
+    "note": "龍洞漁港沒有公告開放垂釣。龍洞灣另有潛水和水域分區規定。"
+   },
+   "terrain": "岩岸礁石",
+   "dangerZone": {
+    "name": "龍洞一支、二支、三支",
+    "rule": "NORTHEAST",
+    "source": "ne-danger"
+   }
+  },
+  {
+   "id": "hemei",
+   "name": "和美漁港",
+   "district": "新北市貢寮區",
+   "area": "東北角",
+   "kind": "HARBOR",
+   "lat": 25.09,
+   "lon": 121.918,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "只能在公告附圖的岸段、照箭頭方向釣。颱風警報、長浪警戒，或風力 8 級且浪高 6 公尺以上時暫停開放。",
+    "source": "ntpc-harbor"
+   },
+   "terrain": "漁港防波堤與碼頭"
+  },
+  {
+   "id": "aozai",
+   "name": "澳仔漁港",
+   "district": "新北市貢寮區",
+   "area": "東北角",
+   "kind": "HARBOR",
+   "lat": 25.056,
+   "lon": 121.93,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "只能在公告附圖的岸段、照箭頭方向釣。颱風警報、長浪警戒，或風力 8 級且浪高 6 公尺以上時暫停開放。",
+    "source": "ntpc-harbor"
+   },
+   "terrain": "漁港防波堤與碼頭"
+  },
+  {
+   "id": "fulong",
+   "name": "福隆漁港",
+   "district": "新北市貢寮區",
+   "area": "東北角",
+   "kind": "HARBOR",
+   "lat": 25.021,
+   "lon": 121.95,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "只能在公告附圖的岸段、照箭頭方向釣。颱風警報、長浪警戒，或風力 8 級且浪高 6 公尺以上時暫停開放。",
+    "source": "ntpc-harbor"
+   },
+   "terrain": "漁港防波堤與碼頭"
+  },
+  {
+   "id": "magang",
+   "name": "馬崗",
+   "district": "新北市貢寮區",
+   "area": "東北角",
+   "kind": "ROCK",
+   "lat": 25.015,
+   "lon": 122.003,
+   "access": {
+    "status": "UNKNOWN",
+    "note": "馬崗漁港沒有公告開放垂釣。三貂角燈塔園區施工封閉到 2027-08-01，沒查到是否影響這裡。"
+   },
+   "terrain": "海蝕平台",
+   "dangerZone": {
+    "name": "馬崗黑毛礁、馬崗豬哥坪",
+    "rule": "NORTHEAST",
+    "source": "ne-danger"
+   }
+  },
+  {
+   "id": "lailai",
+   "name": "萊萊海蝕平台",
+   "district": "新北市貢寮區",
+   "area": "東北角",
+   "kind": "ROCK",
+   "lat": 24.995,
+   "lon": 121.998,
+   "access": {
+    "status": "LISTED",
+    "note": "",
+    "source": "oca"
+   },
+   "terrain": "海蝕平台",
+   "dangerZone": {
+    "name": "萊萊四角堀",
+    "rule": "NORTHEAST",
+    "source": "ne-danger"
+   }
+  },
+  {
+   "id": "shicheng",
+   "name": "石城海蝕平台",
+   "district": "宜蘭縣頭城鎮",
+   "area": "頭城",
+   "kind": "ROCK",
+   "lat": 24.977,
+   "lon": 121.951,
+   "access": {
+    "status": "LISTED",
+    "note": "石城漁港本身沒有公告開放垂釣。",
+    "source": "oca"
+   },
+   "terrain": "海蝕平台"
+  },
+  {
+   "id": "dali",
+   "name": "大里海蝕平台",
+   "district": "宜蘭縣頭城鎮",
+   "area": "頭城",
+   "kind": "ROCK",
+   "lat": 24.966,
+   "lon": 121.925,
+   "access": {
+    "status": "UNKNOWN",
+    "note": "兩份資料不一致：海保署列為開放釣點，但大里漁港北側是保育區核心區，禁止釣魚。界線要先問宜蘭縣政府。"
+   },
+   "terrain": "海蝕平台"
+  },
+  {
+   "id": "fanshuliao",
+   "name": "蕃薯寮漁港",
+   "district": "宜蘭縣頭城鎮",
+   "area": "頭城",
+   "kind": "HARBOR",
+   "lat": 24.945,
+   "lon": 121.895,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "只開放內堤的 L 型區段，朝南或西南方向釣。汽機車不能進入。",
+    "source": "dude-yilan"
+   },
+   "terrain": "漁港防波堤與碼頭"
+  },
+  {
+   "id": "beiguan",
+   "name": "北關海潮公園下方",
+   "district": "宜蘭縣頭城鎮",
+   "area": "頭城",
+   "kind": "ROCK",
+   "lat": 24.905,
+   "lon": 121.874,
+   "access": {
+    "status": "UNKNOWN",
+    "note": ""
+   },
+   "terrain": "岩岸礁石",
+   "dangerZone": {
+    "name": "北關海潮公園下方礁岩",
+    "rule": "NORTHEAST",
+    "source": "ne-danger"
+   }
+  },
+  {
+   "id": "wushi",
+   "name": "烏石漁港",
+   "district": "宜蘭縣頭城鎮",
+   "area": "頭城",
+   "kind": "HARBOR",
+   "lat": 24.872,
+   "lon": 121.837,
+   "access": {
+    "status": "DESIGNATED",
+    "note": "只開放北防波堤的公告區段，朝北方外海釣。不能上離岸堤和消波塊。",
+    "source": "dude-yilan"
+   },
+   "terrain": "漁港防波堤與碼頭"
+  }
+ ],
+ "species": [
+  {
+   "commonName": "黑毛（瓜子鱲）",
+   "scientificName": "Girella punctata",
+   "kinds": [
+    "ROCK"
+   ],
+   "months": [
+    11,
+    12,
+    1,
+    2,
+    3
+   ],
+   "methods": [
+    "FLOAT"
+   ],
+   "note": "",
+   "source": "f-girella"
+  },
+  {
+   "commonName": "白毛（舵魚類）",
+   "scientificName": "Kyphosus spp.",
+   "kinds": [
+    "ROCK"
+   ],
+   "months": [
+    10,
+    11,
+    12,
+    1,
+    2
+   ],
+   "methods": [
+    "FLOAT"
+   ],
+   "note": "寒流時較多，常用海菜當餌",
+   "source": "f-kyphosus"
+  },
+  {
+   "commonName": "黑鯛（黑棘鯛）",
+   "scientificName": "Acanthopagrus schlegelii",
+   "kinds": [
+    "HARBOR",
+    "ESTUARY",
+    "ROCK"
+   ],
+   "months": [
+    9,
+    10,
+    11
+   ],
+   "methods": [
+    "FLOAT",
+    "WALL",
+    "BOTTOM",
+    "LURE"
+   ],
+   "note": "月份是全台紀錄最多的時段，其他月份也有",
+   "source": "f-bream"
+  },
+  {
+   "commonName": "白帶魚",
+   "scientificName": "Trichiurus japonicus",
+   "kinds": [
+    "HARBOR"
+   ],
+   "months": [
+    9,
+    10,
+    11,
+    12,
+    1
+   ],
+   "methods": [
+    "LURE"
+   ],
+   "note": "",
+   "source": "f-hairtail"
+  },
+  {
+   "commonName": "軟絲（萊氏擬烏賊）",
+   "scientificName": "Sepioteuthis lessoniana",
+   "kinds": [
+    "ROCK",
+    "HARBOR"
+   ],
+   "months": [
+    10,
+    11,
+    12,
+    1,
+    2,
+    3
+   ],
+   "methods": [
+    "EGI"
+   ],
+   "note": "",
+   "source": "f-squid"
+  },
+  {
+   "commonName": "褐臭肚魚（臭肚）",
+   "scientificName": "Siganus fuscescens",
+   "kinds": [
+    "HARBOR",
+    "ROCK"
+   ],
+   "months": [],
+   "methods": [
+    "FLOAT"
+   ],
+   "note": "背鰭等硬棘有毒，不要徒手抓",
+   "source": "dude-keelung"
+  },
+  {
+   "commonName": "玳瑁石斑魚",
+   "scientificName": "Epinephelus quoyanus",
+   "kinds": [
+    "HARBOR",
+    "ROCK"
+   ],
+   "months": [],
+   "methods": [
+    "BOTTOM",
+    "LURE"
+   ],
+   "note": "",
+   "source": "dude-keelung"
+  },
+  {
+   "commonName": "單斑笛鯛",
+   "scientificName": "Lutjanus monostigma",
+   "kinds": [
+    "HARBOR"
+   ],
+   "months": [],
+   "methods": [
+    "LURE",
+    "BOTTOM"
+   ],
+   "note": "",
+   "source": "dude-keelung"
+  },
+  {
+   "commonName": "黃鰭棘鯛",
+   "scientificName": "Acanthopagrus latus",
+   "kinds": [
+    "HARBOR",
+    "ESTUARY"
+   ],
+   "months": [],
+   "methods": [
+    "BOTTOM"
+   ],
+   "note": "",
+   "source": "f-ntpc"
+  },
+  {
+   "commonName": "花身鯻",
+   "scientificName": "Terapon jarbua",
+   "kinds": [
+    "HARBOR",
+    "ESTUARY",
+    "SHORE"
+   ],
+   "months": [],
+   "methods": [
+    "BOTTOM"
+   ],
+   "note": "",
+   "source": "f-ntpc"
+  },
+  {
+   "commonName": "鯔（烏魚）",
+   "scientificName": "Mugil cephalus",
+   "kinds": [
+    "ESTUARY"
+   ],
+   "months": [],
+   "methods": [
+    "FLOAT"
+   ],
+   "note": "",
+   "source": "f-ntpc"
+  }
+ ]
+}

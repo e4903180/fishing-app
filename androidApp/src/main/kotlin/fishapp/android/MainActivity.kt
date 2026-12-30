@@ -142,6 +142,7 @@ private fun CatchScreen(analyzer: CatchAnalyzer) {
                 Text(stringResource(R.string.about_title))
             }
         }
+        OutlinedButton(onClick = { context.startActivity(Intent(context, SpotActivity::class.java)) }) { Text("北部釣點") }
         OutlinedTextField(
             value = backendUrl,
             onValueChange = { backendUrl = it },

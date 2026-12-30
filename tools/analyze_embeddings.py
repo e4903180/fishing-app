@@ -90,7 +90,26 @@ class Study:
         w = unit(np.mean([self.text[p] for p in cfg["prompts"]], axis=0))
         if cfg.get("ref"):  # species without reference photos get 0 = no evidence either way
             w = w + cfg["ref"] * self.prototypes(cfg.get("shots", 99), cfg.get("open_only", False))
+        if cfg.get("steps"):
+            w = self.finetune(w, cfg["steps"], cfg["keep"])
         return w, cfg["prior"] * np.log(self.obs + 1.0), cfg.get("temp", 1.0) * self.scale
+
+    def finetune(self, w0, steps, keep, lr=1e-3):
+        """Adam on the reference photos only, starting from w0; `keep` pulls the weights back towards w0."""
+        key = (hash(w0.tobytes()), steps, keep)
+        if key in self._proto:
+            return self._proto[key]
+        x = np.concatenate(list(self.ref_photos.values()))
+        y = np.concatenate([np.full(len(v), i) for i, v in self.ref_photos.items()])
+        w, m, u = w0.copy(), np.zeros_like(w0), np.zeros_like(w0)
+        for t in range(1, steps + 1):
+            p = softmax(self.scale * x @ w.T)
+            p[np.arange(len(y)), y] -= 1
+            g = (self.scale * p.T @ x / len(y) + keep * (w - w0)).astype(np.float32)
+            m, u = .9 * m + .1 * g, .999 * u + .001 * g * g
+            w = w - lr * (m / (1 - .9 ** t)) / (np.sqrt(u / (1 - .999 ** t)) + 1e-8)
+        self._proto[key] = w
+        return w
 
     def logits(self, cfg):
         w, bias, scale = self.classifier(cfg)
@@ -188,6 +207,21 @@ def explore_reference(st):
     for _, c, r in grid[:15]:
         show(f"{'+'.join(c['prompts'])[:24]} ref={c['ref']} prior={c['prior']}", r, ref)
     best = grid[0][1]
+    print("\n== fine-tuning the weights on the reference photos")
+    tuned = []
+    for keep in (0, .1, 1):
+        for steps in (5, 10, 20, 40, 80):
+            for a in (0, .25, .5):
+                c = {**best, "steps": steps, "keep": keep, "prior": a}
+                r = st.ranks(c)
+                tuned.append(((r < 1).mean() + (r < 3).mean(), c, r))
+                if a == .25:
+                    show(f"keep={keep} steps={steps} prior={a}", r, ref)
+    tuned.sort(key=lambda g: -g[0])
+    for _, c, r in tuned[:5]:
+        show(f"best: keep={c['keep']} steps={c['steps']} prior={c['prior']}", r, ref)
+    if tuned[0][0] > grid[0][0]:
+        best, grid = tuned[0][1], tuned
     print("\n== photos per species, best config")
     for n in (1, 2, 3, 5, 8, 99):
         show(f"shots={n}", st.ranks({**best, "shots": n}), ref)

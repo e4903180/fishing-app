@@ -18,7 +18,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt          # 只用 claude 層
 # pip install -r requirements-ml.txt         # 要加 bioclip 層時再裝
 export ANTHROPIC_API_KEY=...                 # 不要寫進任何檔案
-export FISHID_SPECIES=../testdata/species-north-tw.csv
+export FISHID_SPECIES=../testdata/open/species-north-tw.csv   # 先跑 tools/fetch_open_testset.py
 export FISHID_LAYERS=claude                  # 或 bioclip,claude
 uvicorn fishid.app:app --host 0.0.0.0 --port 8000
 ```
